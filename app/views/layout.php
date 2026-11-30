@@ -26,8 +26,11 @@ $socials = array_filter([
     <meta name="description" content="<?= e($metaDescription ?? setting('site_tagline', '3D-Druck, Software & Maker-Projekte')) ?>">
     <meta property="og:title" content="<?= e($title ?? $siteName) ?>">
     <meta property="og:site_name" content="<?= e($siteName) ?>">
-    <meta name="theme-color" content="#0b0d12">
-    <link rel="icon" href="<?= setting('logo') ? e(media_url(setting('logo'))) : e(base_url() . '/assets/img/favicon.svg') ?>">
+    <meta name="theme-color" content="#080808">
+    <meta property="og:image" content="<?= e(full_base_url()) ?>/assets/img/logo-640.png">
+    <link rel="icon" type="image/png" sizes="32x32" href="<?= e(asset('assets/img/favicon-32.png')) ?>">
+    <link rel="apple-touch-icon" href="<?= e(asset('assets/img/apple-touch-icon.png')) ?>">
+    <link rel="preload" href="<?= e(base_url()) ?>/assets/fonts/audiowide-latin-400.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="<?= e(asset('assets/css/style.css')) ?>">
     <?php if ($accent && preg_match('/^#[0-9a-f]{6}$/i', $accent)): ?>
     <style>:root{--accent:<?= $accent ?>}</style>
@@ -40,12 +43,8 @@ $socials = array_filter([
 <header class="topbar">
     <div class="wrap topbar-inner">
         <a class="brand" href="<?= e(url()) ?>">
-            <?php if (setting('logo')): ?>
-                <img src="<?= e(media_url(setting('logo'))) ?>" alt="" class="brand-logo">
-            <?php else: ?>
-                <span class="brand-mark"><?= icon('play') ?></span>
-            <?php endif; ?>
-            <span class="brand-name"><?= e($siteName) ?></span>
+            <img src="<?= e(logo_url(96)) ?>" alt="<?= e($siteName) ?> Logo" class="brand-logo" width="54" height="46">
+            <span class="brand-name"><?= brand_html($siteName) ?></span>
         </a>
 
         <button class="nav-toggle" aria-label="Menü" aria-expanded="false" data-nav-toggle><?= icon('menu') ?></button>
@@ -65,7 +64,7 @@ $socials = array_filter([
                 </a>
             <?php else: ?>
                 <a href="<?= e(url('login')) ?>" class="<?= $sec === 'login' ? 'active' : '' ?>">Anmelden</a>
-                <a href="<?= e(url('register')) ?>" class="btn btn-sm btn-accent">Mitmachen</a>
+                <a href="<?= e(url('register')) ?>" class="btn btn-sm btn-green">Mitmachen</a>
             <?php endif; ?>
         </nav>
     </div>
@@ -86,7 +85,8 @@ $socials = array_filter([
 <footer class="footer">
     <div class="wrap footer-inner">
         <div>
-            <div class="brand brand-footer"><span class="brand-name"><?= e($siteName) ?></span></div>
+            <img src="<?= e(logo_url(240)) ?>" alt="" class="footer-logo" loading="lazy">
+            <div class="brand brand-footer"><span class="brand-name"><?= brand_html($siteName) ?></span></div>
             <p class="muted small"><?= e(setting('site_tagline', '3D-Druck, Software & Maker-Projekte')) ?></p>
             <div class="socials">
                 <?php foreach ($socials as $net => $link): ?>

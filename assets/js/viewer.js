@@ -13,7 +13,7 @@ class ModelViewer {
         this.canvasHost = root.querySelector('[data-viewer-canvas]');
         this.loadingEl = root.querySelector('[data-viewer-loading]');
         this.infoEl = root.querySelector('[data-viewer-info]');
-        this.color = new THREE.Color(root.querySelector('[data-viewer-color]')?.value || '#ff6a2b');
+        this.color = new THREE.Color(root.querySelector('[data-viewer-color]')?.value || '#ff6700');
         this.autoRotate = true;
         this.wireframe = false;
         this.visible = true;

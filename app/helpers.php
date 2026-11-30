@@ -307,3 +307,21 @@ function notify_admin(string $subject, string $body): void
     $to = setting('admin_email');
     if ($to) send_mail($to, '[' . setting('site_name', 'dannerbam') . '] ' . $subject, $body);
 }
+
+// ── Branding ──────────────────────────────────────────────────────────────
+/** Logo: im Admin hochgeladenes Logo, sonst das mitgelieferte dannerbam-Logo */
+function logo_url(int $size = 240): string
+{
+    if (setting('logo')) return media_url(setting('logo'));
+    $size = $size <= 96 ? 96 : ($size <= 240 ? 240 : 640);
+    return asset("assets/img/logo-$size.png");
+}
+
+/** "dannerbam_tv" → DANNER + BAM (grün) + _TV (orange), wie im Logo */
+function brand_html(string $name): string
+{
+    if (preg_match('/^(.*?)(bam)(.*)$/i', $name, $m)) {
+        return e($m[1]) . '<span class="bam">' . e($m[2]) . '</span>' . ($m[3] !== '' ? '<span class="suffix">' . e($m[3]) . '</span>' : '');
+    }
+    return e($name);
+}

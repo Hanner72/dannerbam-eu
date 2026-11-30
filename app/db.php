@@ -177,6 +177,9 @@ function migrations(): array
                 ('datenschutz', 'Datenschutz', '## Datenschutzerklärung\n\n*Bitte im Adminbereich unter „Seiten“ ausfüllen.*\n\nDiese Seite setzt nur ein technisch notwendiges Session-Cookie. YouTube- und Instagram-Inhalte werden erst nach Klick geladen (2-Klick-Lösung).'),
                 ('about', 'Über mich', '## Servus!\n\nHier steht etwas über dannerbam_tv. *Im Adminbereich unter „Seiten“ bearbeiten.*');
             SQL,
+
+        // 2 – Logo-Design: alte Standard-Akzentfarbe entfernen (sonst überschreibt sie das Logo-Orange)
+        2 => "UPDATE settings SET value = '' WHERE key = 'accent_color' AND lower(value) IN ('#ff6a2b', '#ff6700')",
     ];
 }
 

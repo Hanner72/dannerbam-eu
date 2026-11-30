@@ -7,13 +7,18 @@ $heroImg = setting('hero_image');
     <div class="wrap hero-inner">
         <div class="hero-text">
             <span class="eyebrow"><span class="live-dot"></span> <?= e(setting('site_name', 'dannerbam_tv')) ?></span>
-            <h1 class="hero-title"><?= nl2br(e(setting('hero_title', "Drucken. Bauen.\nProgrammieren."))) ?></h1>
+            <?php
+            // Letzte Zeile in Logo-Grün hervorheben
+            $heroLines = preg_split('/\R/', trim((string)setting('hero_title', "Drucken. Bauen.\nProgrammieren.")));
+            $heroLast = array_pop($heroLines);
+            ?>
+            <h1 class="hero-title"><?php foreach ($heroLines as $hl) echo e($hl) . '<br>'; ?><span class="hl"><?= e($heroLast) ?></span></h1>
             <p class="hero-lead"><?= e(setting('hero_text', 'Videos, 3D-Druck-Konstruktionen und Software aus meiner Werkstatt – zum Anschauen, Nachbauen und Mitreden.')) ?></p>
             <div class="hero-cta">
                 <?php if (setting('youtube_url')): ?>
                     <a class="btn btn-accent btn-lg" href="<?= e(setting('youtube_url')) ?>" target="_blank" rel="noopener"><?= icon('youtube') ?> Kanal abonnieren</a>
                 <?php endif; ?>
-                <a class="btn btn-ghost btn-lg" href="<?= e(url('shop')) ?>"><?= icon('cube') ?> Downloads</a>
+                <a class="btn btn-green btn-lg" href="<?= e(url('shop')) ?>"><?= icon('cube') ?> Downloads</a>
             </div>
         </div>
         <div class="hero-visual">
@@ -28,9 +33,7 @@ $heroImg = setting('hero_image');
             <?php elseif ($heroImg): ?>
                 <img src="<?= e(media_url($heroImg)) ?>" alt="" class="hero-img card-glow">
             <?php else: ?>
-                <div class="hero-cube" aria-hidden="true">
-                    <div class="cube"><i></i><i></i><i></i><i></i><i></i><i></i></div>
-                </div>
+                <div class="hero-logo"><img src="<?= e(logo_url(640)) ?>" alt="<?= e(setting('site_name', 'dannerbam_tv')) ?>"></div>
             <?php endif; ?>
         </div>
     </div>

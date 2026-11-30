@@ -26,7 +26,7 @@ $u = user();
                             <?php endif; ?>
                             <button type="button" data-viewer-action="rotate" title="Auto-Rotation" class="on"><?= icon('refresh') ?></button>
                             <button type="button" data-viewer-action="wire" title="Drahtgitter"><?= icon('cube') ?></button>
-                            <input type="color" data-viewer-color value="#ff6a2b" title="Farbe">
+                            <input type="color" data-viewer-color value="#ff6700" title="Farbe">
                             <button type="button" data-viewer-action="reset" title="Ansicht zurücksetzen"><?= icon('eye') ?></button>
                             <button type="button" data-viewer-action="full" title="Vollbild"><?= icon('expand') ?></button>
                         </div>

@@ -3,6 +3,14 @@
 Neue Versionen oben eintragen. Die erste Zeile `## [X.Y.Z]` bestimmt die Versionsnummer
 der Seite – der Updater vergleicht sie mit der installierten Version.
 
+## [1.1.0] - 2026-11-30
+### Design
+- Komplettes Design an das dannerbam-Logo angepasst: Logo-Orange (#ff6700), Neongrün (#65ff2d) und Schwarz
+- Logo in Kopfzeile, Fußzeile und groß im Startseiten-Hero; Favicon und App-Icon aus dem Logo
+- Überschriften in der Techno-Schrift „Audiowide“ (selbst gehostet, OFL-Lizenz)
+- Markenname zweifarbig wie im Logo (DANNER + BAM in Grün)
+- Zweifarbige Akzentbalken, orange Buttons mit schwarzer Schrift, grüne Hervorhebungen
+
 ## [1.0.2] - 2026-11-30
 ### Neu
 - Download-Dateien werden in Teilstücken hochgeladen → keine Größenbeschränkung mehr durch das PHP-Limit des Hosters
