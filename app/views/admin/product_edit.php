@@ -52,7 +52,7 @@
 
         <div class="card pad-l mt" id="files">
             <h2 class="h3">Dateien</h2>
-            <p class="muted small">Download-Dateien (ZIP, STL, 3MF, STEP, EXE …). Max. Uploadgröße pro Speichern: <b><?= e(human_size(max_upload_bytes())) ?></b>.
+            <p class="muted small">Download-Dateien (ZIP, STL, 3MF, STEP, EXE …). Große Dateien werden automatisch in Teilstücken hochgeladen – es gibt keine Größenbeschränkung durch den Server (Bilder: max. <b><?= e(human_size(max_upload_bytes())) ?></b> pro Speichern).
                 <br><b>3D-Viewer:</b> STL/OBJ/3MF/GLB-Dateien werden angezeigt. Dateien als <em>Vorschau</em> markieren = öffentlich sichtbar im Viewer (auch bei Bezahlprodukten), aber nicht in der Download-Liste. Bei Gratisprodukten werden alle 3D-Dateien automatisch im Viewer gezeigt.</p>
             <?php if ($files): ?>
                 <div class="table-wrap">

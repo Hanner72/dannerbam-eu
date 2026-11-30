@@ -61,6 +61,55 @@ if ($sub === 'products') {
     return;
 }
 
+// ── Upload in Teilstücken (umgeht post_max_size/upload_max_filesize des Hosters) ──
+if ($sub === 'upload-chunk' && is_post()) {
+    csrf_check();
+    header('Content-Type: application/json');
+    $fail = function (string $msg) { http_response_code(400); exit(json_encode(['ok' => false, 'error' => $msg], JSON_UNESCAPED_UNICODE)); };
+    $uid = (string)($_POST['upload_id'] ?? '');
+    $idx = (int)($_POST['index'] ?? -1);
+    $total = (int)($_POST['total'] ?? 0);
+    $name = basename(str_replace('\\', '/', (string)($_POST['name'] ?? '')));
+    if (!preg_match('/^[a-f0-9]{32}$/', $uid) || $idx < 0 || $total < 1 || $idx >= $total || $total > 100000) $fail('Ungültige Anfrage');
+    if ($name === '' || !in_array(file_ext($name), download_exts(), true)) $fail('Dateityp nicht erlaubt: ' . $name);
+    $chunk = $_FILES['chunk'] ?? null;
+    if (!$chunk || $chunk['error'] !== UPLOAD_ERR_OK) $fail('Teilstück fehlerhaft (Code ' . ($chunk['error'] ?? '?') . ')');
+
+    $base = STORAGE . '/tmp/chunks';
+    if (!is_dir($base)) mkdir($base, 0775, true);
+    // Alte, abgebrochene Uploads (> 1 Tag) aufräumen
+    foreach (glob($base . '/*') ?: [] as $old) {
+        if (filemtime($old) >= time() - 86400) continue;
+        if (is_dir($old)) {
+            foreach (glob($old . '/*') ?: [] as $x) @unlink($x);
+            @rmdir($old);
+        } else {
+            @unlink($old);
+        }
+    }
+    $dir = $base . '/' . $uid;
+    if (!is_dir($dir)) mkdir($dir, 0775, true);
+    if (!move_uploaded_file($chunk['tmp_name'], sprintf('%s/%06d.part', $dir, $idx))) $fail('Teilstück konnte nicht gespeichert werden');
+
+    $parts = glob($dir . '/*.part') ?: [];
+    if (count($parts) < $total) exit(json_encode(['ok' => true, 'done' => false]));
+
+    // Alle Teile da → zusammensetzen
+    sort($parts);
+    $target = $base . '/' . $uid . '.bin';
+    $out = fopen($target, 'wb');
+    foreach ($parts as $part) {
+        $in = fopen($part, 'rb');
+        stream_copy_to_stream($in, $out);
+        fclose($in);
+        unlink($part);
+    }
+    fclose($out);
+    @rmdir($dir);
+    file_put_contents($base . '/' . $uid . '.json', json_encode(['name' => $name, 'size' => filesize($target)]));
+    exit(json_encode(['ok' => true, 'done' => true, 'size' => filesize($target)]));
+}
+
 if ($sub === 'product') {
     $id = ($parts[2] ?? 'new') === 'new' ? 0 : (int)$parts[2];
     $p = $id ? q_one('SELECT * FROM products WHERE id = ?', [$id]) : null;
@@ -131,6 +180,21 @@ if ($sub === 'product') {
                     q('INSERT INTO product_images (product_id, stored_name) VALUES (?, ?)', [$id, store_upload($img, image_exts(), true)]);
                 }
                 $isPreviewUpload = !empty($_POST['files_are_preview']);
+                foreach ((array)($_POST['chunked'] ?? []) as $uid) {
+                    $uid = (string)$uid;
+                    $bin = STORAGE . '/tmp/chunks/' . $uid . '.bin';
+                    $meta = STORAGE . '/tmp/chunks/' . $uid . '.json';
+                    if (!preg_match('/^[a-f0-9]{32}$/', $uid) || !is_file($bin) || !is_file($meta)) continue;
+                    $m = json_decode((string)file_get_contents($meta), true) ?: [];
+                    $orig = basename((string)($m['name'] ?? 'datei.bin'));
+                    if (!in_array(file_ext($orig), download_exts(), true)) { @unlink($bin); @unlink($meta); continue; }
+                    if (!is_dir(STORAGE . '/files')) mkdir(STORAGE . '/files', 0775, true);
+                    $stored = bin2hex(random_bytes(12)) . '.' . file_ext($orig);
+                    if (!rename($bin, STORAGE . '/files/' . $stored)) throw new RuntimeException('Datei konnte nicht übernommen werden: ' . $orig);
+                    @unlink($meta);
+                    q('INSERT INTO product_files (product_id, label, original_name, stored_name, size, is_preview) VALUES (?, ?, ?, ?, ?, ?)',
+                        [$id, pathinfo($orig, PATHINFO_FILENAME), $orig, $stored, (int)filesize(STORAGE . '/files/' . $stored), $isPreviewUpload ? 1 : 0]);
+                }
                 foreach (upload_list($_FILES['files'] ?? null) as $f) {
                     $stored = store_upload($f, download_exts(), false);
                     q('INSERT INTO product_files (product_id, label, original_name, stored_name, size, is_preview) VALUES (?, ?, ?, ?, ?, ?)',

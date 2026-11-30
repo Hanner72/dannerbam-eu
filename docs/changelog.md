@@ -3,6 +3,11 @@
 Neue Versionen oben eintragen. Die erste Zeile `## [X.Y.Z]` bestimmt die Versionsnummer
 der Seite – der Updater vergleicht sie mit der installierten Version.
 
+## [1.0.2] - 2026-11-30
+### Neu
+- Download-Dateien werden in Teilstücken hochgeladen → keine Größenbeschränkung mehr durch das PHP-Limit des Hosters
+- Automatischer Wiederholversuch bei kurzen Verbindungsabbrüchen während des Uploads
+
 ## [1.0.1] - 2026-11-30
 ### Behoben
 - Produkt-Uploads über dem Server-Limit schlugen ohne Fehlermeldung fehl – jetzt klare Meldung (auch vor dem Hochladen)

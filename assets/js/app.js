@@ -131,43 +131,95 @@
 
         const form = dz.closest('form');
         const prog = $('[data-upload-progress]');
-        const maxBytes = parseInt(dz.dataset.maxUpload || '0', 10);
+        const maxBytes = parseInt(dz.dataset.maxUpload || '0', 10) || 8 * 1048576;
+        // Teilstück-Größe: deutlich unter dem Server-Limit, max. 16 MB
+        const chunkSize = Math.max(512 * 1024, Math.min(Math.floor(maxBytes * 0.7), 16 * 1048576));
         const mb = (b) => (b / 1048576).toFixed(1).replace('.', ',') + ' MB';
+        const setProgress = (done, total, label) => {
+            prog.hidden = false;
+            const p = total ? Math.round((done / total) * 100) : 0;
+            $('.bar span', prog).style.width = p + '%';
+            $('[data-upload-text]', prog).textContent = `${label} ${p}% (${mb(done)} / ${mb(total)})`;
+        };
         const showError = (msg) => {
             prog.hidden = false;
             $('.bar span', prog).style.width = '0';
-            $('[data-upload-text]', prog).innerHTML = '<span class="bad">✗ ' + msg + '</span>';
+            $('[data-upload-text]', prog).innerHTML = '<span class="bad">✗ ' + msg.replace(/</g, '&lt;') + '</span>';
         };
-        form.addEventListener('submit', (e) => {
+        const randomId = () => [...crypto.getRandomValues(new Uint8Array(16))].map((x) => x.toString(16).padStart(2, '0')).join('');
+        const send = (target, fd, onUp) => new Promise((resolve, reject) => {
+            const xhr = new XMLHttpRequest();
+            xhr.open('POST', target);
+            xhr.setRequestHeader('X-Requested-With', 'XMLHttpRequest');
+            if (onUp) xhr.upload.onprogress = (ev) => ev.lengthComputable && onUp(ev.loaded);
+            xhr.onload = () => (xhr.status >= 400
+                ? reject(new Error(`Fehler ${xhr.status}: ` + (xhr.responseText.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 300) || 'Anfrage fehlgeschlagen')))
+                : resolve(xhr));
+            xhr.onerror = () => reject(new Error('Verbindung abgebrochen.'));
+            xhr.send(fd);
+        });
+        // Eine Datei in Teilstücken hochladen → upload_id
+        const uploadChunked = async (file, onProgress) => {
+            const id = randomId();
+            const total = Math.max(1, Math.ceil(file.size / chunkSize));
+            for (let i = 0; i < total; i++) {
+                const fd = new FormData();
+                fd.append('_csrf', APP.csrf);
+                fd.append('upload_id', id);
+                fd.append('index', i);
+                fd.append('total', total);
+                fd.append('name', file.name);
+                fd.append('chunk', file.slice(i * chunkSize, (i + 1) * chunkSize), 'chunk');
+                let tries = 0;
+                for (;;) {
+                    try {
+                        await send(url('admin/upload-chunk'), fd, (loaded) => onProgress(i * chunkSize + loaded));
+                        break;
+                    } catch (err) {
+                        if (++tries >= 3 || /^Fehler 4/.test(err.message)) throw err;
+                        await new Promise((r) => setTimeout(r, 1500 * tries)); // kurzer Netzaussetzer → nochmal
+                    }
+                }
+            }
+            return id;
+        };
+
+        let busy = false;
+        form.addEventListener('submit', async (e) => {
             if (e.submitter && e.submitter.getAttribute('form')) return; // Buttons anderer Formulare
-            const files = [...form.querySelectorAll('input[type=file]')].flatMap((i) => [...i.files]);
-            if (!files.length) return;
+            const big = [...input.files];
+            const others = [...form.querySelectorAll('input[type=file]')].filter((i) => i !== input).flatMap((i) => [...i.files]);
+            if (!big.length && !others.length) return; // normales Absenden
             e.preventDefault();
-            const total = files.reduce((s, f) => s + f.size, 0);
-            if (maxBytes && total > maxBytes) {
-                showError(`Zusammen ${mb(total)} – der Server erlaubt max. ${mb(maxBytes)} pro Speichern. Bitte weniger/kleinere Dateien auf einmal hochladen.`);
+            if (busy) return;
+            const otherSize = others.reduce((s, f) => s + f.size, 0);
+            if (otherSize > maxBytes * 0.95) {
+                showError(`Bilder zusammen ${mb(otherSize)} – max. ${mb(maxBytes)} pro Speichern. Bitte weniger Bilder auf einmal.`);
                 return;
             }
-            const xhr = new XMLHttpRequest();
-            xhr.open('POST', form.action || location.href);
-            xhr.setRequestHeader('X-Requested-With', 'XMLHttpRequest');
-            prog.hidden = false;
-            xhr.upload.onprogress = (ev) => {
-                if (!ev.lengthComputable) return;
-                const p = Math.round((ev.loaded / ev.total) * 100);
-                $('.bar span', prog).style.width = p + '%';
-                $('[data-upload-text]', prog).textContent = `Hochladen… ${p}% (${mb(ev.loaded)} / ${mb(ev.total)})`;
-            };
-            xhr.onload = () => {
-                if (xhr.status >= 400) {
-                    const txt = xhr.responseText.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 300);
-                    showError(`Fehler ${xhr.status}: ${txt || 'Speichern fehlgeschlagen.'}`);
-                    return;
+            busy = true;
+            $$('button', form).forEach((b) => (b.disabled = true));
+            try {
+                // 1. Download-Dateien stückweise hochladen
+                const totalBig = big.reduce((s, f) => s + f.size, 0);
+                let doneBefore = 0;
+                const ids = [];
+                for (const f of big) {
+                    ids.push(await uploadChunked(f, (n) => setProgress(doneBefore + Math.min(n, f.size), totalBig, `Lade „${f.name}“ hoch…`)));
+                    doneBefore += f.size;
                 }
+                // 2. Formular (ohne große Dateien) speichern
+                const fd = new FormData(form);
+                fd.delete('files[]');
+                ids.forEach((id) => fd.append('chunked[]', id));
+                $('[data-upload-text]', prog).textContent = 'Speichere…';
+                const xhr = await send(form.action || location.href, fd, others.length ? (n) => setProgress(n, otherSize, 'Lade Bilder hoch…') : null);
                 location.href = xhr.responseURL || location.href;
-            };
-            xhr.onerror = () => showError('Verbindung abgebrochen – Upload fehlgeschlagen.');
-            xhr.send(new FormData(form));
+            } catch (err) {
+                showError(err.message);
+                busy = false;
+                $$('button', form).forEach((b) => (b.disabled = false));
+            }
         });
     }
 
