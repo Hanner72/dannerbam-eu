@@ -1,0 +1,302 @@
+<?php
+/** @var array $parts */
+$admin = require_admin();
+$sub = $parts[1] ?? '';
+
+// ── Dashboard ─────────────────────────────────────────────────────────────
+if ($sub === '') {
+    $stats = [
+        'users'     => (int)q_val('SELECT COUNT(*) FROM users'),
+        'products'  => (int)q_val('SELECT COUNT(*) FROM products'),
+        'downloads' => (int)q_val('SELECT COUNT(*) FROM download_log'),
+        'dl30'      => (int)q_val("SELECT COUNT(*) FROM download_log WHERE created_at > datetime('now','localtime','-30 days')"),
+        'pending'   => (int)q_val("SELECT COUNT(*) FROM orders WHERE status = 'pending'"),
+        'revenue'   => (int)q_val("SELECT COALESCE(SUM(price_cents),0) FROM orders WHERE status = 'paid'"),
+        'posts'     => (int)q_val('SELECT COUNT(*) FROM forum_posts'),
+    ];
+    $latestPosts = q_all('SELECT p.id, p.body, p.created_at, t.title, t.id AS tid, u.username FROM forum_posts p
+        JOIN forum_threads t ON t.id = p.thread_id LEFT JOIN users u ON u.id = p.user_id ORDER BY p.id DESC LIMIT 8');
+    $topProducts = q_all('SELECT title, slug, downloads_count FROM products ORDER BY downloads_count DESC LIMIT 5');
+    // Sicherheitscheck: storage/ darf von außen nicht erreichbar sein (.htaccess aktiv?)
+    $storageOpen = http_get(full_base_url() . '/storage/index.html', 4) !== null;
+    view('admin/dashboard', ['title' => 'Admin', 'storageOpen' => $storageOpen, 'stats' => $stats, 'latestPosts' => $latestPosts, 'topProducts' => $topProducts]);
+    return;
+}
+
+// ── Einstellungen ─────────────────────────────────────────────────────────
+if ($sub === 'settings') {
+    $keys = ['site_name', 'site_tagline', 'hero_title', 'hero_text', 'accent_color', 'admin_email', 'mail_from',
+        'youtube_channel_id', 'youtube_url', 'instagram_url', 'instagram_handle', 'instagram_posts',
+        'tiktok_url', 'github_url', 'discord_url', 'printables_url', 'thingiverse_url',
+        'payment_info', 'paypal_me', 'registration_open'];
+    if (is_post()) {
+        csrf_check();
+        foreach ($keys as $k) {
+            if ($k === 'registration_open') { setting_set($k, empty($_POST[$k]) ? '0' : '1'); continue; }
+            setting_set($k, trim((string)($_POST[$k] ?? '')));
+        }
+        // Avatar / Logo
+        foreach (['logo', 'hero_image'] as $img) {
+            if (!empty($_FILES[$img]['name'])) {
+                try {
+                    setting_set($img, store_upload($_FILES[$img], array_merge(image_exts(), ['svg']), true));
+                } catch (RuntimeException $e) {
+                    flash('error', $e->getMessage());
+                }
+            }
+            if (!empty($_POST['remove_' . $img])) setting_set($img, '');
+        }
+        @unlink(STORAGE . '/cache/yt_' . trim((string)($_POST['youtube_channel_id'] ?? '')) . '.json');
+        flash('success', 'Einstellungen gespeichert.');
+        redirect(url('admin/settings'));
+    }
+    view('admin/settings', ['title' => 'Einstellungen', 's' => setting()]);
+    return;
+}
+
+// ── Produkte ──────────────────────────────────────────────────────────────
+if ($sub === 'products') {
+    $products = q_all('SELECT p.*, (SELECT COUNT(*) FROM product_files f WHERE f.product_id = p.id) AS file_count FROM products p ORDER BY p.updated_at DESC');
+    view('admin/products', ['title' => 'Produkte', 'products' => $products]);
+    return;
+}
+
+if ($sub === 'product') {
+    $id = ($parts[2] ?? 'new') === 'new' ? 0 : (int)$parts[2];
+    $p = $id ? q_one('SELECT * FROM products WHERE id = ?', [$id]) : null;
+    if ($id && !$p) not_found();
+    $errors = [];
+
+    if (is_post()) {
+        csrf_check();
+        $do = $_POST['do'] ?? 'save';
+
+        if ($do === 'delete' && $p) {
+            foreach (q_all('SELECT stored_name FROM product_files WHERE product_id = ?', [$p['id']]) as $f) @unlink(STORAGE . '/files/' . $f['stored_name']);
+            foreach (q_all('SELECT stored_name FROM product_images WHERE product_id = ?', [$p['id']]) as $f) @unlink(MEDIA . '/' . $f['stored_name']);
+            if ($p['cover_image']) @unlink(MEDIA . '/' . $p['cover_image']);
+            q('DELETE FROM products WHERE id = ?', [$p['id']]);
+            flash('success', 'Produkt gelöscht.');
+            redirect(url('admin/products'));
+        }
+        if ($do === 'delete_file' && $p) {
+            $f = q_one('SELECT * FROM product_files WHERE id = ? AND product_id = ?', [(int)$_POST['file_id'], $p['id']]);
+            if ($f) { @unlink(STORAGE . '/files/' . $f['stored_name']); q('DELETE FROM product_files WHERE id = ?', [$f['id']]); }
+            redirect(url('admin/product/' . $p['id']) . '#files');
+        }
+        if ($do === 'toggle_preview' && $p) {
+            q('UPDATE product_files SET is_preview = 1 - is_preview WHERE id = ? AND product_id = ?', [(int)$_POST['file_id'], $p['id']]);
+            redirect(url('admin/product/' . $p['id']) . '#files');
+        }
+        if ($do === 'delete_image' && $p) {
+            $f = q_one('SELECT * FROM product_images WHERE id = ? AND product_id = ?', [(int)$_POST['image_id'], $p['id']]);
+            if ($f) { @unlink(MEDIA . '/' . $f['stored_name']); q('DELETE FROM product_images WHERE id = ?', [$f['id']]); }
+            redirect(url('admin/product/' . $p['id']) . '#images');
+        }
+
+        // Speichern
+        $in = [
+            'title'       => trim((string)($_POST['title'] ?? '')),
+            'slug'        => slugify(trim((string)($_POST['slug'] ?? '')) ?: (string)($_POST['title'] ?? '')),
+            'type'        => isset(product_types()[$_POST['type'] ?? '']) ? $_POST['type'] : '3d',
+            'summary'     => trim((string)($_POST['summary'] ?? '')),
+            'description' => (string)($_POST['description'] ?? ''),
+            'price_cents' => (int)round((float)str_replace(',', '.', (string)($_POST['price'] ?? '0')) * 100),
+            'version'     => trim((string)($_POST['version'] ?? '')),
+            'license'     => trim((string)($_POST['license'] ?? '')),
+            'tags'        => trim((string)($_POST['tags'] ?? '')),
+            'youtube_id'  => youtube_id($_POST['youtube'] ?? '') ?? '',
+            'published'   => empty($_POST['published']) ? 0 : 1,
+            'featured'    => empty($_POST['featured']) ? 0 : 1,
+        ];
+        if ($in['title'] === '') $errors[] = 'Titel fehlt.';
+        if ($in['price_cents'] < 0) $errors[] = 'Preis ungültig.';
+        if (q_val('SELECT 1 FROM products WHERE slug = ? AND id != ?', [$in['slug'], $id])) $in['slug'] .= '-' . substr(bin2hex(random_bytes(2)), 0, 3);
+
+        if (!$errors) {
+            if ($p) {
+                $sets = implode(', ', array_map(fn($k) => "$k = :$k", array_keys($in)));
+                q("UPDATE products SET $sets, updated_at = datetime('now','localtime') WHERE id = :id", $in + ['id' => $id]);
+            } else {
+                q('INSERT INTO products (' . implode(',', array_keys($in)) . ') VALUES (:' . implode(',:', array_keys($in)) . ')', $in);
+                $id = (int)db()->lastInsertId();
+            }
+            try {
+                if (!empty($_FILES['cover']['name'])) {
+                    $old = q_val('SELECT cover_image FROM products WHERE id = ?', [$id]);
+                    q('UPDATE products SET cover_image = ? WHERE id = ?', [store_upload($_FILES['cover'], image_exts(), true), $id]);
+                    if ($old) @unlink(MEDIA . '/' . $old);
+                }
+                foreach (upload_list($_FILES['images'] ?? null) as $img) {
+                    q('INSERT INTO product_images (product_id, stored_name) VALUES (?, ?)', [$id, store_upload($img, image_exts(), true)]);
+                }
+                $isPreviewUpload = !empty($_POST['files_are_preview']);
+                foreach (upload_list($_FILES['files'] ?? null) as $f) {
+                    $stored = store_upload($f, download_exts(), false);
+                    q('INSERT INTO product_files (product_id, label, original_name, stored_name, size, is_preview) VALUES (?, ?, ?, ?, ?, ?)',
+                        [$id, pathinfo($f['name'], PATHINFO_FILENAME), $f['name'], $stored, (int)$f['size'], $isPreviewUpload ? 1 : 0]);
+                }
+                // Datei-Beschriftungen
+                foreach ((array)($_POST['file_label'] ?? []) as $fid => $label) {
+                    q('UPDATE product_files SET label = ?, sort = ? WHERE id = ? AND product_id = ?',
+                        [trim((string)$label), (int)($_POST['file_sort'][$fid] ?? 0), (int)$fid, $id]);
+                }
+            } catch (RuntimeException $e) {
+                flash('error', $e->getMessage());
+                redirect(url('admin/product/' . $id));
+            }
+            flash('success', 'Produkt gespeichert.');
+            redirect(url('admin/product/' . $id));
+        }
+        $p = array_merge($p ?? [], $in);
+    }
+
+    $files = $id ? q_all('SELECT * FROM product_files WHERE product_id = ? ORDER BY sort, id', [$id]) : [];
+    $images = $id ? q_all('SELECT * FROM product_images WHERE product_id = ? ORDER BY sort, id', [$id]) : [];
+    view('admin/product_edit', ['title' => $p ? 'Produkt bearbeiten' : 'Neues Produkt', 'p' => $p ?? [], 'files' => $files, 'images' => $images, 'errors' => $errors]);
+    return;
+}
+
+// ── Bestellungen ──────────────────────────────────────────────────────────
+if ($sub === 'orders') {
+    if (is_post()) {
+        csrf_check();
+        $o = q_one('SELECT o.*, u.email, u.username, p.title, p.slug FROM orders o JOIN users u ON u.id = o.user_id JOIN products p ON p.id = o.product_id WHERE o.id = ?', [(int)$_POST['order_id']]);
+        if ($o) {
+            $status = match ($_POST['do'] ?? '') { 'paid' => 'paid', 'cancel' => 'cancelled', 'pending' => 'pending', default => $o['status'] };
+            q("UPDATE orders SET status = ?, paid_at = CASE WHEN ? = 'paid' THEN datetime('now','localtime') ELSE NULL END WHERE id = ?", [$status, $status, $o['id']]);
+            if ($status === 'paid' && $o['status'] !== 'paid') {
+                send_mail($o['email'], 'Freigeschaltet: ' . $o['title'],
+                    "Hallo {$o['username']},\n\ndeine Zahlung für „{$o['title']}“ ist eingegangen – die Downloads sind jetzt freigeschaltet:\n"
+                    . full_base_url() . str_replace(base_url(), '', url('shop/' . $o['slug'])) . "\n\nDanke für deine Unterstützung!\n" . setting('site_name', 'dannerbam'));
+            }
+            flash('success', 'Bestellung ' . $o['reference'] . ' → ' . $status);
+        }
+        redirect(url('admin/orders', ['status' => $_GET['status'] ?? '']));
+    }
+    $status = $_GET['status'] ?? 'pending';
+    $where = in_array($status, ['pending', 'paid', 'cancelled'], true) ? 'WHERE o.status = ?' : '';
+    $orders = q_all("SELECT o.*, u.username, u.email, p.title FROM orders o JOIN users u ON u.id = o.user_id JOIN products p ON p.id = o.product_id $where ORDER BY o.id DESC LIMIT 300", $where ? [$status] : []);
+    view('admin/orders', ['title' => 'Bestellungen', 'orders' => $orders, 'status' => $status]);
+    return;
+}
+
+// ── Forum-Kategorien ──────────────────────────────────────────────────────
+if ($sub === 'forum') {
+    if (is_post()) {
+        csrf_check();
+        $do = $_POST['do'] ?? '';
+        if ($do === 'save') {
+            foreach ((array)($_POST['cat'] ?? []) as $cid => $c) {
+                q('UPDATE forum_categories SET title = ?, description = ?, sort = ? WHERE id = ?', [trim($c['title']), trim($c['description']), (int)$c['sort'], (int)$cid]);
+            }
+            if (trim((string)($_POST['new_title'] ?? '')) !== '') {
+                $slug = slugify($_POST['new_title']);
+                while (q_val('SELECT 1 FROM forum_categories WHERE slug = ?', [$slug])) $slug .= '-2';
+                q('INSERT INTO forum_categories (title, slug, description, sort) VALUES (?, ?, ?, ?)',
+                    [trim($_POST['new_title']), $slug, trim((string)$_POST['new_description']), (int)q_val('SELECT COALESCE(MAX(sort),0)+1 FROM forum_categories')]);
+            }
+            flash('success', 'Gespeichert.');
+        }
+        if ($do === 'delete') {
+            $cid = (int)$_POST['cat_id'];
+            if ((int)q_val('SELECT COUNT(*) FROM forum_threads WHERE category_id = ?', [$cid]) > 0) {
+                flash('error', 'Kategorie enthält noch Themen – bitte zuerst verschieben oder löschen.');
+            } else {
+                q('DELETE FROM forum_categories WHERE id = ?', [$cid]);
+                flash('success', 'Kategorie gelöscht.');
+            }
+        }
+        redirect(url('admin/forum'));
+    }
+    $cats = q_all('SELECT c.*, (SELECT COUNT(*) FROM forum_threads t WHERE t.category_id = c.id) AS threads FROM forum_categories c ORDER BY sort, id');
+    view('admin/forum', ['title' => 'Forum-Kategorien', 'cats' => $cats]);
+    return;
+}
+
+// ── Benutzer ──────────────────────────────────────────────────────────────
+if ($sub === 'users') {
+    if (is_post()) {
+        csrf_check();
+        $uid = (int)$_POST['user_id'];
+        if ($uid === (int)$admin['id']) {
+            flash('error', 'Du kannst dich nicht selbst ändern.');
+        } else {
+            switch ($_POST['do'] ?? '') {
+                case 'ban':   q('UPDATE users SET banned = 1 - banned WHERE id = ?', [$uid]); break;
+                case 'admin': q("UPDATE users SET role = CASE role WHEN 'admin' THEN 'user' ELSE 'admin' END WHERE id = ?", [$uid]); break;
+                case 'delete': q('DELETE FROM users WHERE id = ?', [$uid]); break;
+            }
+            flash('success', 'Benutzer aktualisiert.');
+        }
+        redirect(url('admin/users', ['q' => $_GET['q'] ?? '']));
+    }
+    $search = trim((string)($_GET['q'] ?? ''));
+    $users = q_all('SELECT u.*, (SELECT COUNT(*) FROM forum_posts p WHERE p.user_id = u.id) AS posts,
+        (SELECT COUNT(*) FROM orders o WHERE o.user_id = u.id AND o.status = \'paid\') AS purchases
+        FROM users u WHERE (? = \'\' OR username LIKE ? OR email LIKE ?) ORDER BY u.id DESC LIMIT 300', [$search, "%$search%", "%$search%"]);
+    view('admin/users', ['title' => 'Benutzer', 'users' => $users, 'search' => $search]);
+    return;
+}
+
+// ── Seiten (Impressum etc.) ───────────────────────────────────────────────
+if ($sub === 'pages') {
+    $slug = $parts[2] ?? '';
+    if ($slug !== '') {
+        $page = q_one('SELECT * FROM pages WHERE slug = ?', [$slug]);
+        if (is_post()) {
+            csrf_check();
+            if (($_POST['do'] ?? '') === 'delete' && $page && !in_array($slug, ['impressum', 'datenschutz'], true)) {
+                q('DELETE FROM pages WHERE slug = ?', [$slug]);
+                redirect(url('admin/pages'));
+            }
+            $newSlug = $page ? $slug : slugify((string)(($_POST['slug'] ?? '') ?: ($_POST['title'] ?? '')));
+            q("INSERT INTO pages (slug, title, body, updated_at) VALUES (?, ?, ?, datetime('now','localtime'))
+               ON CONFLICT(slug) DO UPDATE SET title = excluded.title, body = excluded.body, updated_at = excluded.updated_at",
+                [$newSlug, trim((string)$_POST['title']), (string)$_POST['body']]);
+            flash('success', 'Seite gespeichert.');
+            redirect(url('admin/pages/' . $newSlug));
+        }
+        view('admin/page_edit', ['title' => 'Seite bearbeiten', 'page' => $page, 'slug' => $slug]);
+        return;
+    }
+    view('admin/pages', ['title' => 'Seiten', 'pages' => q_all('SELECT slug, title, updated_at FROM pages ORDER BY title')]);
+    return;
+}
+
+// ── System-Update ─────────────────────────────────────────────────────────
+if ($sub === 'update') {
+    require APP . '/updater.php';
+    if (is_post()) {
+        csrf_check();
+        header('Content-Type: application/json');
+        set_time_limit(300);
+        $res = match ($_POST['do'] ?? '') {
+            'check'  => updater_check(),
+            'update' => updater_run(),
+            'backup' => updater_backup_db(),
+            default  => ['success' => false, 'error' => 'Unbekannte Aktion'],
+        };
+        echo json_encode($res, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        exit;
+    }
+    if (($_GET['dl'] ?? '') !== '') {
+        // Backup herunterladen
+        $name = basename((string)$_GET['dl']);
+        $path = STORAGE . '/backups/' . $name;
+        if (!preg_match('/^[\w.\-]+\.(sqlite|zip)$/', $name) || !is_file($path)) not_found();
+        header('Content-Type: application/octet-stream');
+        header('Content-Disposition: attachment; filename="' . $name . '"');
+        header('Content-Length: ' . filesize($path));
+        readfile($path);
+        exit;
+    }
+    $backups = array_map(fn($f) => ['name' => basename($f), 'size' => filesize($f), 'time' => filemtime($f)],
+        glob(STORAGE . '/backups/*.{sqlite,zip}', GLOB_BRACE) ?: []);
+    usort($backups, fn($a, $b) => $b['time'] <=> $a['time']);
+    view('admin/update', ['title' => 'System-Update', 'backups' => $backups, 'env' => updater_env_check(),
+        'changelog' => (string)@file_get_contents(ROOT . '/docs/changelog.md')]);
+    return;
+}
+
+not_found();

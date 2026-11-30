@@ -1,0 +1,13 @@
+# Lokale Konfiguration & Laufzeitdaten – nie ins Repository
+/config.php
+/storage/*
+!/storage/.htaccess
+!/storage/index.html
+/media/*
+!/media/.htaccess
+!/media/index.html
+/tools/ftp.env
+.DS_Store
+Thumbs.db
+/.vscode/
+/.idea/

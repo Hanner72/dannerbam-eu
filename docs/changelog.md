@@ -1,0 +1,16 @@
+# Changelog
+
+Neue Versionen oben eintragen. Die erste Zeile `## [X.Y.Z]` bestimmt die Versionsnummer
+der Seite – der Updater vergleicht sie mit der installierten Version.
+
+## [1.0.0] - 2026-11-30
+### Neu
+- Startseite mit neuestem YouTube-Video, Video-Raster, Instagram-Beiträgen und Forum-Aktivität
+- Videos-Seite (YouTube-RSS, kein API-Key, 1 h Cache, Thumbnails lokal gecacht)
+- Shop & Downloads für 3D-Druck-Konstruktionen und Software (gratis oder kostenpflichtig per Überweisung/PayPal.me)
+- 3D-Viewer für STL, OBJ, 3MF, GLB/GLTF mit Maßen, Drahtgitter, Farbwahl und Vollbild
+- Forum mit Kategorien, Themen, Antworten, Markdown, Moderation (Anpinnen, Schließen, Verschieben)
+- Benutzerkonten mit Registrierung, Login-Schutz gegen Brute-Force, Bestellübersicht
+- Adminbereich: Dashboard, Produkte, Bestellungen, Forum, Benutzer, Seiten, Einstellungen
+- System-Update aus GitHub mit automatischem DB- und Code-Backup, optional per Webhook bei jedem Push
+- DSGVO: 2-Klick-Lösung für YouTube/Instagram, three.js selbst gehostet, keine externen Fonts
