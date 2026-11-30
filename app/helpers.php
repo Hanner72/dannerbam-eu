@@ -91,8 +91,35 @@ function csrf_field(): string
     return '<input type="hidden" name="_csrf" value="' . e(csrf_token()) . '">';
 }
 
+/** Bytes aus php.ini-Angaben wie "8M" */
+function ini_bytes(string $key): int
+{
+    $v = trim((string)ini_get($key));
+    $n = (int)$v;
+    return match (strtoupper(substr($v, -1))) { 'G' => $n << 30, 'M' => $n << 20, 'K' => $n << 10, default => $n };
+}
+
+/** Max. Größe eines Uploads (kleinerer Wert aus upload_max_filesize und post_max_size) */
+function max_upload_bytes(): int
+{
+    $a = ini_bytes('upload_max_filesize');
+    $b = ini_bytes('post_max_size');
+    return min($a ?: PHP_INT_MAX, $b ?: PHP_INT_MAX);
+}
+
 function csrf_check(): void
 {
+    // Formular größer als post_max_size → PHP verwirft ALLE Felder. Klare Meldung statt "Token ungültig".
+    $len = (int)($_SERVER['CONTENT_LENGTH'] ?? 0);
+    if (is_post() && !$_POST && !$_FILES && $len > 0 && ini_bytes('post_max_size') > 0 && $len > ini_bytes('post_max_size')) {
+        $msg = 'Upload zu groß: ' . human_size($len) . ' – der Server erlaubt max. ' . human_size(ini_bytes('post_max_size')) . ' pro Speichern. Dateien einzeln oder kleiner hochladen.';
+        if (($_SERVER['HTTP_X_REQUESTED_WITH'] ?? '') === 'XMLHttpRequest') {
+            http_response_code(413);
+            exit($msg);
+        }
+        flash('error', $msg);
+        redirect($_SERVER['REQUEST_URI'] ?? url());
+    }
     $t = $_POST['_csrf'] ?? $_SERVER['HTTP_X_CSRF_TOKEN'] ?? '';
     if (!is_string($t) || !hash_equals(csrf_token(), $t)) {
         http_response_code(403);

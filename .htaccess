@@ -3,7 +3,7 @@ Options -Indexes
 DirectoryIndex index.php
 
 # Interne Dateien sperren
-<FilesMatch "^(config\.php|config\.example\.php|.*\.sqlite.*|.*\.md|composer\.(json|lock)|\.gitignore)$">
+<FilesMatch "^(\.user\.ini|config\.php|config\.example\.php|.*\.sqlite.*|.*\.md|composer\.(json|lock)|\.gitignore)$">
     Require all denied
 </FilesMatch>
 RedirectMatch 404 /\.git

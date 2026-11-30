@@ -131,21 +131,42 @@
 
         const form = dz.closest('form');
         const prog = $('[data-upload-progress]');
+        const maxBytes = parseInt(dz.dataset.maxUpload || '0', 10);
+        const mb = (b) => (b / 1048576).toFixed(1).replace('.', ',') + ' MB';
+        const showError = (msg) => {
+            prog.hidden = false;
+            $('.bar span', prog).style.width = '0';
+            $('[data-upload-text]', prog).innerHTML = '<span class="bad">✗ ' + msg + '</span>';
+        };
         form.addEventListener('submit', (e) => {
             if (e.submitter && e.submitter.getAttribute('form')) return; // Buttons anderer Formulare
-            if (![...form.querySelectorAll('input[type=file]')].some((i) => i.files.length)) return;
+            const files = [...form.querySelectorAll('input[type=file]')].flatMap((i) => [...i.files]);
+            if (!files.length) return;
             e.preventDefault();
+            const total = files.reduce((s, f) => s + f.size, 0);
+            if (maxBytes && total > maxBytes) {
+                showError(`Zusammen ${mb(total)} – der Server erlaubt max. ${mb(maxBytes)} pro Speichern. Bitte weniger/kleinere Dateien auf einmal hochladen.`);
+                return;
+            }
             const xhr = new XMLHttpRequest();
             xhr.open('POST', form.action || location.href);
+            xhr.setRequestHeader('X-Requested-With', 'XMLHttpRequest');
             prog.hidden = false;
             xhr.upload.onprogress = (ev) => {
                 if (!ev.lengthComputable) return;
                 const p = Math.round((ev.loaded / ev.total) * 100);
                 $('.bar span', prog).style.width = p + '%';
-                $('[data-upload-text]', prog).textContent = `Hochladen… ${p}% (${(ev.loaded / 1048576).toFixed(1)} / ${(ev.total / 1048576).toFixed(1)} MB)`;
+                $('[data-upload-text]', prog).textContent = `Hochladen… ${p}% (${mb(ev.loaded)} / ${mb(ev.total)})`;
             };
-            xhr.onload = () => { location.href = xhr.responseURL || location.href; };
-            xhr.onerror = () => { $('[data-upload-text]', prog).textContent = 'Upload fehlgeschlagen.'; };
+            xhr.onload = () => {
+                if (xhr.status >= 400) {
+                    const txt = xhr.responseText.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 300);
+                    showError(`Fehler ${xhr.status}: ${txt || 'Speichern fehlgeschlagen.'}`);
+                    return;
+                }
+                location.href = xhr.responseURL || location.href;
+            };
+            xhr.onerror = () => showError('Verbindung abgebrochen – Upload fehlgeschlagen.');
             xhr.send(new FormData(form));
         });
     }

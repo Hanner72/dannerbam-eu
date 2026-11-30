@@ -9,7 +9,7 @@
  * Geschützt (werden nie überschrieben/gelöscht): config.php, storage/, media/
  */
 
-const UPDATE_PROTECTED = ['config.php', 'storage', 'media', '.git', '.user.ini'];
+const UPDATE_PROTECTED = ['config.php', 'storage', 'media', '.git'];
 
 function updater_repo(): array
 {
@@ -234,7 +234,9 @@ function updater_run(): array
         $manifestFile = STORAGE . '/manifest.json';
         $old = is_file($manifestFile) ? (json_decode((string)file_get_contents($manifestFile), true) ?: []) : [];
         $removed = 0;
+        $releaseTops = array_flip(array_map(fn($f) => explode('/', $f)[0], $newFiles));
         foreach (array_diff($old, $newFiles) as $rel) {
+            if (!isset($releaseTops[explode('/', $rel)[0]])) continue; // fremde Ordner/Dateien nie anfassen
             if (!updater_is_protected($rel) && is_file(ROOT . '/' . $rel) && @unlink(ROOT . '/' . $rel)) $removed++;
         }
         if ($removed) $log[] = "✓ $removed veraltete Datei(en) entfernt";

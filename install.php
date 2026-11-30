@@ -62,9 +62,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $allOk) {
         setting_set('instagram_url', 'https://www.instagram.com/dannerbam_tv/');
         setting_set('youtube_url', 'https://www.youtube.com/@dannerbam_tv');
 
-        // Manifest der installierten Dateien (damit der Updater später entfernte Dateien aufräumen kann)
-        require APP . '/updater.php';
-        file_put_contents(STORAGE . '/manifest.json', json_encode(updater_list_files(ROOT)));
+        // Kein Manifest hier anlegen: im Webroot können fremde Dateien liegen, die der Updater sonst
+        // später als "veraltet" löschen würde. Das Manifest schreibt erst der Updater (nur Release-Dateien).
 
         login_user(q_one('SELECT * FROM users WHERE username = ?', [$user]));
         $done = true;

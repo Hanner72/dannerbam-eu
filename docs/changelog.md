@@ -3,6 +3,12 @@
 Neue Versionen oben eintragen. Die erste Zeile `## [X.Y.Z]` bestimmt die Versionsnummer
 der Seite – der Updater vergleicht sie mit der installierten Version.
 
+## [1.0.1] - 2026-11-30
+### Behoben
+- Produkt-Uploads über dem Server-Limit schlugen ohne Fehlermeldung fehl – jetzt klare Meldung (auch vor dem Hochladen)
+- Upload-Limit per `.user.ini` auf 512 MB angehoben
+- Updater löscht nie mehr Dateien/Ordner, die nicht zur Website gehören (Installer schreibt kein Manifest mehr)
+
 ## [1.0.0] - 2026-11-30
 ### Neu
 - Startseite mit neuestem YouTube-Video, Video-Raster, Instagram-Beiträgen und Forum-Aktivität
