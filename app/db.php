@@ -259,6 +259,8 @@ function migrations(): array
 
         // 5 – Vorlagen für Impressum und Datenschutzerklärung (gleiche Schutzregel)
         5 => 'apply_legal_templates',
+        // 1.2.3: versehentlich gespeichertes Schwarz als Akzentfarbe zurücksetzen
+        6 => "UPDATE settings SET value = '' WHERE key = 'accent_color' AND lower(value) IN ('#000000', '#000')",
     ];
 }
 

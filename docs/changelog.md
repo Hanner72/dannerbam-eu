@@ -3,6 +3,10 @@
 Neue Versionen oben eintragen. Die erste Zeile `## [X.Y.Z]` bestimmt die Versionsnummer
 der Seite – der Updater vergleicht sie mit der installierten Version.
 
+## [1.2.3] - 2026-12-02
+### Behoben
+- Orange Buttons waren unsichtbar (nur bei Mouseover sichtbar): Beim Speichern der Einstellungen wurde eine leere Akzentfarbe als Schwarz übernommen. Das Formular zeigt jetzt das Logo-Orange als Standard, Schwarz wird ignoriert und bestehende Werte werden zurückgesetzt
+
 ## [1.2.2] - 2026-12-02
 ### Neu
 - Vorlagen für **Impressum** (§ 5 ECG, § 14 UGB, § 25 MedienG) und **Datenschutzerklärung** (DSGVO/DSG/TKG 2021, passend zu den tatsächlichen Datenverarbeitungen der Seite) – werden nur in noch leere Platzhalter-Seiten eingesetzt

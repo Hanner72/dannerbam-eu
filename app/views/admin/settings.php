@@ -12,7 +12,7 @@
                 <label class="field"><span>Untertitel / Beschreibung</span><input name="site_tagline" value="<?= $v('site_tagline') ?>" placeholder="3D-Druck, Software & Maker-Projekte"></label>
                 <label class="field"><span>Hero-Überschrift <span class="muted">(Zeilenumbruch erlaubt)</span></span><textarea name="hero_title" rows="2" placeholder="Drucken. Bauen.&#10;Programmieren."><?= $v('hero_title') ?></textarea></label>
                 <label class="field"><span>Hero-Text</span><textarea name="hero_text" rows="2"><?= $v('hero_text') ?></textarea></label>
-                <label class="field"><span>Akzentfarbe</span><input type="color" name="accent_color" value="<?= $v('accent_color', '#ff6700') ?>"> <small class="muted">Standard: Logo-Orange #ff6700</small></label>
+                <label class="field"><span>Akzentfarbe</span><input type="color" name="accent_color" value="<?= e(($s['accent_color'] ?? '') ?: '#ff6700') ?>"> <small class="muted">Standard: Logo-Orange #ff6700</small></label>
                 <label class="field"><span>Admin-E-Mail <span class="muted">(Benachrichtigungen)</span></span><input type="email" name="admin_email" value="<?= $v('admin_email') ?>"></label>
                 <label class="field"><span>Absender-Adresse</span><input type="email" name="mail_from" value="<?= $v('mail_from') ?>" placeholder="noreply@dannerbam.eu"></label>
                 <label class="check"><input type="checkbox" name="registration_open" value="1" <?= ($s['registration_open'] ?? '1') === '1' ? 'checked' : '' ?>> Registrierung offen</label>

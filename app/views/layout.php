@@ -32,7 +32,7 @@ $socials = array_filter([
     <link rel="apple-touch-icon" href="<?= e(asset('assets/img/apple-touch-icon.png')) ?>">
     <link rel="preload" href="<?= e(base_url()) ?>/assets/fonts/audiowide-latin-400.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="<?= e(asset('assets/css/style.css')) ?>">
-    <?php if ($accent && preg_match('/^#[0-9a-f]{6}$/i', $accent)): ?>
+    <?php if ($accent && preg_match('/^#[0-9a-f]{6}$/i', $accent) && strtolower($accent) !== '#000000'): ?>
     <style>:root{--accent:<?= $accent ?>}</style>
     <?php endif; ?>
     <script>window.APP = {base: <?= json_encode(base_url()) ?>, csrf: <?= json_encode(csrf_token()) ?>};</script>
