@@ -592,3 +592,4 @@ a.stat { color: var(--text); } a.stat:hover { text-decoration: none; border-colo
 [data-media-pane][hidden] { display: none !important; }
 .scad-status-row td { border-top: 0; padding-top: 0; }
 [data-scad-status] { padding: 6px 2px; }
+.admin-view-note { margin: 0 0 12px; }

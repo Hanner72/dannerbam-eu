@@ -3,6 +3,11 @@
 Neue Versionen oben eintragen. Die erste Zeile `## [X.Y.Z]` bestimmt die Versionsnummer
 der Seite – der Updater vergleicht sie mit der installierten Version.
 
+## [1.5.1] - 2026-12-02
+### Geändert
+- Aus SCAD erzeugte 3D-Vorschauen sind immer öffentliche Vorschau und werden **nie als Download** angeboten (auch nicht über den Vorschau-Schalter)
+- Produktseite: Hinweis für Admins, welche 3D-Dateien normale Besucher im Viewer sehen
+
 ## [1.5.0] - 2026-12-02
 ### Neu
 - **3D-Vorschau aus OpenSCAD-Dateien:** Im Admin bei einer `.scad`-Datei auf „3D erzeugen“ klicken – OpenSCAD läuft als WebAssembly im Browser (Manifold-Backend, Schrift DejaVu Sans für `text()`), die Farben aus `color()` bleiben erhalten. Ergebnis wird als kompakte GLB-Vorschau gespeichert und auf der Produktseite angezeigt (ohne Standardansicht-Einstellung automatisch als Startansicht)

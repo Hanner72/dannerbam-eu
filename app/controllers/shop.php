@@ -37,10 +37,11 @@ if ($parts[0] === 'download' || $parts[0] === 'preview') {
 
     if ($parts[0] === 'preview') {
         // Vorschau-Dateien für den 3D-Viewer sind immer öffentlich sichtbar
-        if (!$file['is_preview'] && !can_download_file($access, (int)$file['id'])) forbidden();
+        if (!$file['is_preview'] && !is_scad_preview($file) && !can_download_file($access, (int)$file['id'])) forbidden();
         send_file(STORAGE . '/files/' . $file['stored_name'], $file['original_name'], true);
     }
 
+    if (is_scad_preview($file) && !is_admin()) not_found();
     if (!can_download_file($access, (int)$file['id'])) {
         flash('error', $u ? 'Diese Datei ist für dich noch nicht freigeschaltet.' : 'Bitte melde dich an, um diese Datei herunterzuladen.');
         redirect($u ? url('shop/' . $p['slug']) : url('login', ['next' => url('shop/' . $p['slug'])]));
@@ -208,13 +209,15 @@ if ($action !== '') {
         WHERE o.user_id = ? AND i.product_id = ? AND o.status = 'pending' ORDER BY o.id DESC LIMIT 1", [$u['id'], $p['id']]) : null;
 
     $viewerFiles = array_values(array_filter($files, fn($f) => in_array(file_ext($f['original_name']), viewer_exts(), true)
-        && ($f['is_preview'] || can_download_file($access, (int)$f['id']))));
-    usort($viewerFiles, fn($a, $b) => $b['is_preview'] <=> $a['is_preview']);
-    $downloadFiles = array_values(array_filter($files, fn($f) => !$f['is_preview']));
+        && ($f['is_preview'] || is_scad_preview($f) || can_download_file($access, (int)$f['id']))));
+    usort($viewerFiles, fn($a, $b) => ($b['is_preview'] || is_scad_preview($b)) <=> ($a['is_preview'] || is_scad_preview($a)));
+    $downloadFiles = array_values(array_filter($files, fn($f) => !$f['is_preview'] && !is_scad_preview($f)));
+    // Für den Admin-Hinweis: was sehen normale Besucher im Viewer?
+    $publicViewer = array_values(array_filter($viewerFiles, fn($f) => $f['is_preview'] || is_scad_preview($f)));
 
     view('shop_detail', [
         'title' => $p['title'], 'p' => $p, 'files' => $downloadFiles, 'images' => $images, 'variants' => $variants,
-        'variantFiles' => $variantFiles, 'viewerFiles' => $viewerFiles, 'access' => $access, 'pendingOrder' => $pendingOrder,
+        'variantFiles' => $variantFiles, 'viewerFiles' => $viewerFiles, 'publicViewer' => $publicViewer, 'access' => $access, 'pendingOrder' => $pendingOrder,
         'metaDescription' => $p['summary'],
     ]);
     return;

@@ -286,6 +286,12 @@ function image_exts(): array
     return ['jpg', 'jpeg', 'png', 'gif', 'webp'];
 }
 
+/** Aus einer .scad erzeugte 3D-Vorschau – immer öffentliche Vorschau, nie Download */
+function is_scad_preview(array $f): bool
+{
+    return str_ends_with(strtolower((string)$f['original_name']), '.scad.glb');
+}
+
 function download_exts(): array
 {
     return ['zip', '7z', 'rar', 'exe', 'msi', 'dmg', 'appimage', 'deb', 'apk', 'jar', 'py', 'pdf', 'txt', 'md',

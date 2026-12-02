@@ -32,6 +32,12 @@ $u = user();
                     </div>
                 <?php endif; ?>
 
+                <?php if (is_admin() && ($viewerFiles || $gallery)): ?>
+                    <div class="flash flash-info small admin-view-note">
+                        <b>Admin-Ansicht:</b> Du siehst alle 3D-Dateien. Besucher sehen im Viewer
+                        <?= $publicViewer ? 'nur: ' . e(implode(', ', array_map(fn($f) => $f['label'] ?: $f['original_name'], $publicViewer))) : '<b>keine 3D-Ansicht</b> (keine Datei als Vorschau markiert) – nur die Bilder' ?>.
+                    </div>
+                <?php endif; ?>
                 <?php if ($viewerFiles): ?>
                     <div data-media-pane="3d" <?= $show3d ? '' : 'hidden' ?>>
                     <div class="viewer3d" data-viewer>

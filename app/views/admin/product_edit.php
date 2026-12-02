@@ -77,7 +77,8 @@
                             <td class="small"><a href="<?= e(url('download/' . $f['id'])) ?>"><?= e($f['original_name']) ?></a></td>
                             <td class="small nowrap"><?= e(human_size((int)$f['size'])) ?></td>
                             <td><input name="file_sort[<?= (int)$f['id'] ?>]" value="<?= (int)$f['sort'] ?>" type="number" class="input-xs"></td>
-                            <td><?php if ($is3d): ?><button class="btn btn-xs <?= $f['is_preview'] ? 'btn-accent' : 'btn-ghost' ?>" form="f-prev-<?= (int)$f['id'] ?>"><?= $f['is_preview'] ? '✓ Vorschau' : 'Vorschau' ?></button>
+                            <td><?php if (is_scad_preview($f)): ?><span class="badge" title="Aus der SCAD erzeugt – immer öffentliche 3D-Vorschau, nie Download">✓ Vorschau (SCAD)</span>
+                                <?php elseif ($is3d): ?><button class="btn btn-xs <?= $f['is_preview'] ? 'btn-accent' : 'btn-ghost' ?>" form="f-prev-<?= (int)$f['id'] ?>"><?= $f['is_preview'] ? '✓ Vorschau' : 'Vorschau' ?></button>
                                 <?php elseif (file_ext($f['original_name']) === 'scad'): $hasScad = true; ?><button type="button" class="btn btn-xs btn-ghost" data-scad-render data-file-id="<?= (int)$f['id'] ?>" data-src="<?= e(url('preview/' . $f['id'])) ?>" data-name="<?= e($f['original_name']) ?>" data-chunk-url="<?= e(url('admin/upload-chunk')) ?>" title="Rendert die SCAD mit ihren Standard-Parametern und legt eine öffentliche 3D-Vorschau (GLB) an"><?= icon('cube') ?> 3D erzeugen</button>
                                 <?php else: ?><span class="muted">–</span><?php endif; ?></td>
                             <td><button class="btn btn-xs btn-ghost btn-danger-text" form="f-delfile-<?= (int)$f['id'] ?>" data-confirm-btn="Datei löschen?"><?= icon('trash') ?></button></td>

@@ -173,7 +173,7 @@ if ($sub === 'product') {
             exit(json_encode(['ok' => true, 'file_id' => $fid]));
         }
         if ($do === 'toggle_preview' && $p) {
-            q('UPDATE product_files SET is_preview = 1 - is_preview WHERE id = ? AND product_id = ?', [(int)$_POST['file_id'], $p['id']]);
+            q("UPDATE product_files SET is_preview = 1 - is_preview WHERE id = ? AND product_id = ? AND lower(original_name) NOT LIKE '%.scad.glb'", [(int)$_POST['file_id'], $p['id']]);
             redirect(url('admin/product/' . $p['id']) . '#files');
         }
         if ($do === 'delete_image' && $p) {

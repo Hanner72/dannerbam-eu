@@ -265,6 +265,8 @@ function migrations(): array
         7 => "ALTER TABLE product_variants ADD COLUMN description TEXT NOT NULL DEFAULT ''",
         // 8 – Standardansicht auf der Produktseite ('' = auto/3D, 'image', 'all', Datei-ID)
         8 => "ALTER TABLE products ADD COLUMN default_view TEXT NOT NULL DEFAULT ''",
+        // 9 – aus SCAD erzeugte Vorschauen sind immer Vorschau (nie Download)
+        9 => "UPDATE product_files SET is_preview = 1 WHERE lower(original_name) LIKE '%.scad.glb'",
     ];
 }
 
