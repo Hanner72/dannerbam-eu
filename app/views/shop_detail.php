@@ -9,17 +9,38 @@ $u = user();
         <nav class="crumbs"><a href="<?= e(url('shop')) ?>">Shop</a> / <a href="<?= e(url('shop', ['type' => $p['type']])) ?>"><?= e($types[$p['type']] ?? '') ?></a></nav>
 
         <div class="product-layout">
-            <div class="product-media">
+            <div class="product-media" data-media>
+                <?php
+                // Standardansicht: '' = automatisch (3D), 'image' = Bild, 'all' = alle Teile, Zahl = bestimmte Datei
+                $dv = (string)($p['default_view'] ?? '');
+                $show3d = $viewerFiles && !($dv === 'image' && $gallery);
+                $multi = count($viewerFiles) > 1;
+                $initial = null;
+                if ($viewerFiles) {
+                    if ($dv === 'all' && $multi) $initial = 'all';
+                    elseif (ctype_digit($dv)) foreach ($viewerFiles as $vf) if ((int)$vf['id'] === (int)$dv) $initial = (string)$vf['id'];
+                    $initial ??= (string)$viewerFiles[0]['id'];
+                }
+                ?>
+                <?php if ($viewerFiles && $gallery): ?>
+                    <div class="segmented media-tabs" role="tablist">
+                        <button type="button" data-media-tab="3d" class="<?= $show3d ? 'active' : '' ?>"><?= icon('cube') ?> 3D-Ansicht</button>
+                        <button type="button" data-media-tab="images" class="<?= $show3d ? '' : 'active' ?>"><?= icon('eye') ?> Bilder</button>
+                    </div>
+                <?php endif; ?>
+
                 <?php if ($viewerFiles): ?>
+                    <div data-media-pane="3d" <?= $show3d ? '' : 'hidden' ?>>
                     <div class="viewer3d" data-viewer>
                         <div class="viewer-canvas" data-viewer-canvas></div>
                         <div class="viewer-loading" data-viewer-loading><span class="spinner"></span> Modell wird geladen…</div>
                         <div class="viewer-info" data-viewer-info></div>
                         <div class="viewer-tools">
-                            <?php if (count($viewerFiles) > 1): ?>
+                            <?php if ($multi): ?>
                                 <select data-viewer-select aria-label="Modell wählen">
+                                    <option value="all" <?= $initial === 'all' ? 'selected' : '' ?>>Alle Teile (<?= count($viewerFiles) ?>)</option>
                                     <?php foreach ($viewerFiles as $vf): ?>
-                                        <option value="<?= e(url('preview/' . $vf['id'])) ?>" data-ext="<?= e(file_ext($vf['original_name'])) ?>"><?= e($vf['label'] ?: $vf['original_name']) ?></option>
+                                        <option value="<?= (int)$vf['id'] ?>" <?= $initial === (string)$vf['id'] ? 'selected' : '' ?>><?= e($vf['label'] ?: $vf['original_name']) ?></option>
                                     <?php endforeach; ?>
                                 </select>
                             <?php endif; ?>
@@ -29,17 +50,19 @@ $u = user();
                             <button type="button" data-viewer-action="reset" title="Ansicht zurücksetzen"><?= icon('eye') ?></button>
                             <button type="button" data-viewer-action="full" title="Vollbild"><?= icon('expand') ?></button>
                         </div>
-                        <script type="application/json" data-viewer-initial><?= json_encode(['url' => url('preview/' . $viewerFiles[0]['id']), 'ext' => file_ext($viewerFiles[0]['original_name'])]) ?></script>
+                        <script type="application/json" data-viewer-initial><?= json_encode([
+                            'initial' => $initial,
+                            'files' => array_map(fn($vf) => ['id' => (string)$vf['id'], 'url' => url('preview/' . $vf['id']), 'ext' => file_ext($vf['original_name']), 'name' => $vf['label'] ?: $vf['original_name']], $viewerFiles),
+                        ], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG) ?></script>
                     </div>
                     <p class="muted small center">Ziehen zum Drehen · Scrollen zum Zoomen · Rechtsklick zum Verschieben</p>
+                    </div>
                 <?php endif; ?>
 
                 <?php if ($gallery): ?>
-                    <div class="gallery <?= $viewerFiles ? 'gallery-thumbs' : '' ?>" data-gallery>
-                        <?php if (!$viewerFiles): ?>
-                            <div class="gallery-main"><img src="<?= e(media_url($gallery[0])) ?>" alt="<?= e($p['title']) ?>" data-gallery-main></div>
-                        <?php endif; ?>
-                        <?php if (count($gallery) > 1 || $viewerFiles): ?>
+                    <div class="gallery" data-gallery data-media-pane="images" <?= $show3d ? 'hidden' : '' ?>>
+                        <div class="gallery-main"><img src="<?= e(media_url($gallery[0])) ?>" alt="<?= e($p['title']) ?>" data-gallery-main></div>
+                        <?php if (count($gallery) > 1): ?>
                             <div class="gallery-strip">
                                 <?php foreach ($gallery as $img): ?>
                                     <a href="<?= e(media_url($img)) ?>" data-gallery-item><img src="<?= e(media_url($img)) ?>" alt="" loading="lazy"></a>

@@ -158,6 +158,7 @@ if ($sub === 'product') {
             'youtube_id'  => youtube_id($_POST['youtube'] ?? '') ?? '',
             'published'   => empty($_POST['published']) ? 0 : 1,
             'featured'    => empty($_POST['featured']) ? 0 : 1,
+            'default_view' => preg_match('/^(image|all|\d+)$/', (string)($_POST['default_view'] ?? '')) ? (string)$_POST['default_view'] : '',
         ];
         if ($in['title'] === '') $errors[] = 'Titel fehlt.';
         if ($in['price_cents'] < 0) $errors[] = 'Preis ungültig.';

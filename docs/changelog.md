@@ -3,6 +3,12 @@
 Neue Versionen oben eintragen. Die erste Zeile `## [X.Y.Z]` bestimmt die Versionsnummer
 der Seite – der Updater vergleicht sie mit der installierten Version.
 
+## [1.4.0] - 2026-12-02
+### Neu
+- 3D-Viewer: **„Alle Teile“** – mehrteilige Modelle (mehrere STL/3MF/OBJ-Dateien) werden gemeinsam wie auf einer Druckplatte angezeigt, jedes Teil in eigener Farbe
+- Produktseite: Umschalter **3D-Ansicht / Bilder**; im Admin pro Produkt wählbar, was standardmäßig gezeigt wird (Bild, alle Teile oder ein bestimmtes Modell)
+- Der 3D-Viewer lädt Modelle erst, wenn er sichtbar ist (schneller, wenn ein Bild die Standardansicht ist)
+
 ## [1.3.0] - 2026-12-02
 ### Neu
 - **Kurzbeschreibung je Produktvariante** (z.B. Maße, Material, Lieferumfang) – wird in der Variantenauswahl und im Warenkorb angezeigt

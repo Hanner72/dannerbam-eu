@@ -263,6 +263,8 @@ function migrations(): array
         6 => "UPDATE settings SET value = '' WHERE key = 'accent_color' AND lower(value) IN ('#000000', '#000')",
         // 7 – Kurzbeschreibung je Produktvariante
         7 => "ALTER TABLE product_variants ADD COLUMN description TEXT NOT NULL DEFAULT ''",
+        // 8 – Standardansicht auf der Produktseite ('' = auto/3D, 'image', 'all', Datei-ID)
+        8 => "ALTER TABLE products ADD COLUMN default_view TEXT NOT NULL DEFAULT ''",
     ];
 }
 

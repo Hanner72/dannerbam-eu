@@ -59,6 +59,15 @@
     });
     if (consent.has('instagram')) $$('[data-consent="instagram"]').forEach(loadInstagram);
 
+    // ── Produktseite: Umschalter Bilder / 3D ─────────────
+    $$('[data-media]').forEach((m) => {
+        const tabs = $$('[data-media-tab]', m);
+        tabs.forEach((t) => t.addEventListener('click', () => {
+            tabs.forEach((x) => x.classList.toggle('active', x === t));
+            $$('[data-media-pane]', m).forEach((p) => { p.hidden = p.dataset.mediaPane !== t.dataset.mediaTab; });
+        }));
+    });
+
     // ── Galerie / Lightbox ───────────────────────────────
     $$('[data-gallery]').forEach((g) => {
         const main = $('[data-gallery-main]', g);

@@ -42,6 +42,16 @@
                 </div>
                 <div class="field"><span>Weitere Bilder <span class="muted">(Mehrfachauswahl)</span></span><input type="file" name="images[]" accept="image/*" multiple></div>
             </div>
+            <?php $models = array_values(array_filter($files ?? [], fn($f) => in_array(file_ext($f['original_name']), viewer_exts(), true))); $dv = (string)($p['default_view'] ?? ''); ?>
+            <label class="field mt"><span>Standardansicht auf der Produktseite</span>
+                <select name="default_view">
+                    <option value="">Automatisch (3D-Modell, falls vorhanden – sonst Bild)</option>
+                    <option value="image" <?= $dv === 'image' ? 'selected' : '' ?>>Bild (3D-Ansicht per Umschalter)</option>
+                    <?php if (count($models) > 1): ?><option value="all" <?= $dv === 'all' ? 'selected' : '' ?>>3D: alle Teile zusammen</option><?php endif; ?>
+                    <?php foreach ($models as $f): ?><option value="<?= (int)$f['id'] ?>" <?= $dv === (string)$f['id'] ? 'selected' : '' ?>>3D: <?= e($f['label'] ?: $f['original_name']) ?></option><?php endforeach; ?>
+                </select>
+                <small class="muted">Besucher sehen im 3D-Viewer nur Dateien, die als <em>Vorschau</em> markiert sind (oder die sie gekauft haben bzw. bei Gratisprodukten alle).</small>
+            </label>
             <?php if ($images): ?>
                 <div class="thumbs">
                     <?php foreach ($images as $img): ?>
