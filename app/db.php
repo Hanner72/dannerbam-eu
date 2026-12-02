@@ -253,6 +253,14 @@ function migrations(): array
                     ('shipping_methods', 'Österreich | 4,90\nDeutschland & EU | 9,90\nSelbstabholung | 0');
                 SQL);
         },
+
+        // 4 – Vorlagen für AGB und Widerrufsbelehrung (nur, wenn die Seite noch der leere Platzhalter ist)
+        4 => function (PDO $pdo) {
+            $tpl = require APP . '/legal_templates.php';
+            $st = $pdo->prepare("UPDATE pages SET body = ?, updated_at = datetime('now','localtime')
+                WHERE slug = ? AND body LIKE '%Bitte im Adminbereich unter „Seiten“ ausfüllen.%' AND length(body) < 400");
+            foreach ($tpl as $slug => $body) $st->execute([$body, $slug]);
+        },
     ];
 }
 

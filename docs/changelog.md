@@ -3,6 +3,11 @@
 Neue Versionen oben eintragen. Die erste Zeile `## [X.Y.Z]` bestimmt die Versionsnummer
 der Seite – der Updater vergleicht sie mit der installierten Version.
 
+## [1.2.1] - 2026-12-02
+### Neu
+- Vorlagen für **AGB** und **Widerrufsbelehrung** (österreichisches Recht, Downloads + gedruckte Teile, inkl. Muster-Widerrufsformular) – werden nur in noch leere Platzhalter-Seiten eingesetzt
+- Bestell-E-Mail enthält die nach § 7 Abs. 3 FAGG nötige Bestätigung der Zustimmung zum vorzeitigen Download
+
 ## [1.2.0] - 2026-12-02
 ### Neu
 - **Produktvarianten:** beliebig viele Varianten je Produkt (z.B. Größen), jeweils mit eigenem Preis

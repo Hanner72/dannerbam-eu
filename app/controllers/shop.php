@@ -163,6 +163,7 @@ if ($action === 'checkout') {
                     "Hallo {$u['username']},\n\ndanke für deine Bestellung!\n\n$summary\n\n"
                     . 'Bitte überweise ' . money((int)$o['total_cents']) . " mit dem Verwendungszweck {$o['reference']}.\n"
                     . ($pay ? "\n$pay\n" : '') . (setting('paypal_me') ? "\nPayPal: " . rtrim(setting('paypal_me'), '/') . '/' . number_format($o['total_cents'] / 100, 2, '.', '') . "EUR\n" : '')
+                    . ($paidDigital ? "\nBestätigung gemäß § 7 Abs. 3 FAGG: Du hast ausdrücklich zugestimmt, dass wir vor Ablauf der Widerrufsfrist mit der Bereitstellung der Downloads beginnen, und zur Kenntnis genommen, dass du dadurch dein Rücktrittsrecht für diese digitalen Inhalte verlierst.\n" : '')
                     . "\nNach Zahlungseingang " . ($hasDigital ? 'werden deine Downloads freigeschaltet' : '') . ($hasDigital && $needsShipping ? ' und ' : '') . ($needsShipping ? 'wird dein Paket gedruckt bzw. versendet' : '') . ".\n\n"
                     . 'Deine Bestellungen: ' . abs_url('account') . "\n\n" . setting('site_name', 'dannerbam'));
             }
