@@ -93,8 +93,9 @@ class ModelViewer {
 
     /** id = Datei-ID oder 'all' (alle Teile nebeneinander) */
     show(id) {
-        if (id === 'all') return this.loadAll(this.files);
+        if (id === 'all') return this.loadAll(this.files.filter((f) => !f.derived));
         const f = this.files.find((x) => x.id === String(id)) || this.files[0];
+        this.mmHint = !!f.derived; // aus SCAD erzeugt → Einheiten sind mm
         return this.load(f.url, f.ext);
     }
 
@@ -255,7 +256,7 @@ class ModelViewer {
         sc.updateProjectionMatrix();
 
         const fmt = (n) => (n >= 100 ? n.toFixed(0) : n.toFixed(1)).replace('.', ',');
-        const unitNote = ext === 'stl' || ext === '3mf' || multi?.mm ? ' mm' : '';
+        const unitNote = ext === 'stl' || ext === '3mf' || multi?.mm || (!multi && this.mmHint) ? ' mm' : '';
         const dims = `${fmt(size.x)} × ${fmt(size.z)} × ${fmt(size.y)}${unitNote}`;
         this.infoEl.textContent = multi
             ? `${multi.parts} Teile · Platte ${dims} · ${Math.round(tris).toLocaleString('de-AT')} Dreiecke`

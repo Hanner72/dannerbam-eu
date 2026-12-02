@@ -3,6 +3,11 @@
 Neue Versionen oben eintragen. Die erste Zeile `## [X.Y.Z]` bestimmt die Versionsnummer
 der Seite – der Updater vergleicht sie mit der installierten Version.
 
+## [1.5.0] - 2026-12-02
+### Neu
+- **3D-Vorschau aus OpenSCAD-Dateien:** Im Admin bei einer `.scad`-Datei auf „3D erzeugen“ klicken – OpenSCAD läuft als WebAssembly im Browser (Manifold-Backend, Schrift DejaVu Sans für `text()`), die Farben aus `color()` bleiben erhalten. Ergebnis wird als kompakte GLB-Vorschau gespeichert und auf der Produktseite angezeigt (ohne Standardansicht-Einstellung automatisch als Startansicht)
+- three.js: GLTFExporter ergänzt
+
 ## [1.4.0] - 2026-12-02
 ### Neu
 - 3D-Viewer: **„Alle Teile“** – mehrteilige Modelle (mehrere STL/3MF/OBJ-Dateien) werden gemeinsam wie auf einer Druckplatte angezeigt, jedes Teil in eigener Farbe

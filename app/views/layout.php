@@ -106,14 +106,15 @@ $socials = array_filter([
 </footer>
 
 <script src="<?= e(asset('assets/js/app.js')) ?>" defer></script>
-<?php if (!empty($needsViewer)): ?>
+<?php if (!empty($needsViewer) || !empty($needsScad)): ?>
 <script type="importmap">
 { "imports": {
     "three": "<?= e(base_url()) ?>/assets/vendor/three/build/three.module.js",
     "three/addons/": "<?= e(base_url()) ?>/assets/vendor/three/examples/jsm/"
 } }
 </script>
-<script type="module" src="<?= e(asset('assets/js/viewer.js')) ?>"></script>
+<?php if (!empty($needsViewer)): ?><script type="module" src="<?= e(asset('assets/js/viewer.js')) ?>"></script><?php endif; ?>
+<?php if (!empty($needsScad)): ?><script type="module" src="<?= e(asset('assets/js/scad.js')) ?>"></script><?php endif; ?>
 <?php endif; ?>
 </body>
 </html>

@@ -134,6 +134,44 @@ if ($sub === 'product') {
             if ($f) { @unlink(STORAGE . '/files/' . $f['stored_name']); q('DELETE FROM product_files WHERE id = ?', [$f['id']]); }
             redirect(url('admin/product/' . $p['id']) . '#files');
         }
+        if ($do === 'scad_preview' && $p) {
+            // Vom Browser aus einer .scad gerenderte GLB-Vorschau (per upload-chunk hochgeladen) übernehmen
+            header('Content-Type: application/json');
+            $src = q_one('SELECT * FROM product_files WHERE id = ? AND product_id = ?', [(int)($_POST['file_id'] ?? 0), $p['id']]);
+            $uid = (string)($_POST['upload_id'] ?? '');
+            $bin = STORAGE . '/tmp/chunks/' . $uid . '.bin';
+            $meta = STORAGE . '/tmp/chunks/' . $uid . '.json';
+            if (!$src || file_ext($src['original_name']) !== 'scad' || !preg_match('/^[a-f0-9]{32}$/', $uid) || !is_file($bin)) {
+                http_response_code(400);
+                exit(json_encode(['ok' => false, 'error' => 'Ungültige Anfrage']));
+            }
+            if (file_get_contents($bin, false, null, 0, 4) !== 'glTF') {
+                @unlink($bin); @unlink($meta);
+                http_response_code(400);
+                exit(json_encode(['ok' => false, 'error' => 'Keine gültige GLB-Datei']));
+            }
+            $name = preg_replace('/\.scad$/i', '', $src['original_name']) . '.scad.glb';
+            // Ältere Vorschau derselben SCAD ersetzen
+            $old = q_one('SELECT * FROM product_files WHERE product_id = ? AND original_name = ?', [$p['id'], $name]);
+            if (!is_dir(STORAGE . '/files')) mkdir(STORAGE . '/files', 0775, true);
+            $stored = bin2hex(random_bytes(12)) . '.glb';
+            rename($bin, STORAGE . '/files/' . $stored);
+            @unlink($meta);
+            $size = (int)filesize(STORAGE . '/files/' . $stored);
+            if ($old) {
+                @unlink(STORAGE . '/files/' . $old['stored_name']);
+                q('UPDATE product_files SET stored_name = ?, size = ?, is_preview = 1 WHERE id = ?', [$stored, $size, $old['id']]);
+                $fid = (int)$old['id'];
+            } else {
+                q('INSERT INTO product_files (product_id, label, original_name, stored_name, size, is_preview, sort) VALUES (?, ?, ?, ?, ?, 1, ?)',
+                    [$p['id'], ($src['label'] ?: pathinfo($src['original_name'], PATHINFO_FILENAME)) . ' (3D aus SCAD)', $name, $stored, $size, (int)$src['sort']]);
+                $fid = (int)db()->lastInsertId();
+                // Noch keine Standardansicht gewählt → die SCAD-Vorschau zeigen
+                if (($p['default_view'] ?? '') === '') q('UPDATE products SET default_view = ? WHERE id = ?', [(string)$fid, $p['id']]);
+            }
+            q("UPDATE products SET updated_at = datetime('now','localtime') WHERE id = ?", [$p['id']]);
+            exit(json_encode(['ok' => true, 'file_id' => $fid]));
+        }
         if ($do === 'toggle_preview' && $p) {
             q('UPDATE product_files SET is_preview = 1 - is_preview WHERE id = ? AND product_id = ?', [(int)$_POST['file_id'], $p['id']]);
             redirect(url('admin/product/' . $p['id']) . '#files');

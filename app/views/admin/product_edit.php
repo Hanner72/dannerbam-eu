@@ -47,7 +47,7 @@
                 <select name="default_view">
                     <option value="">Automatisch (3D-Modell, falls vorhanden – sonst Bild)</option>
                     <option value="image" <?= $dv === 'image' ? 'selected' : '' ?>>Bild (3D-Ansicht per Umschalter)</option>
-                    <?php if (count($models) > 1): ?><option value="all" <?= $dv === 'all' ? 'selected' : '' ?>>3D: alle Teile zusammen</option><?php endif; ?>
+                    <?php if (count(array_filter($models, fn($f) => !str_ends_with(strtolower($f['original_name']), '.scad.glb'))) > 1): ?><option value="all" <?= $dv === 'all' ? 'selected' : '' ?>>3D: alle Teile zusammen</option><?php endif; ?>
                     <?php foreach ($models as $f): ?><option value="<?= (int)$f['id'] ?>" <?= $dv === (string)$f['id'] ? 'selected' : '' ?>>3D: <?= e($f['label'] ?: $f['original_name']) ?></option><?php endforeach; ?>
                 </select>
                 <small class="muted">Besucher sehen im 3D-Viewer nur Dateien, die als <em>Vorschau</em> markiert sind (oder die sie gekauft haben bzw. bei Gratisprodukten alle).</small>
@@ -65,7 +65,7 @@
         <div class="card pad-l mt" id="files">
             <h2 class="h3">Dateien</h2>
             <p class="muted small">Download-Dateien (ZIP, STL, 3MF, STEP, EXE …). Große Dateien werden automatisch in Teilstücken hochgeladen – es gibt keine Größenbeschränkung durch den Server (Bilder: max. <b><?= e(human_size(max_upload_bytes())) ?></b> pro Speichern).
-                <br><b>3D-Viewer:</b> STL/OBJ/3MF/GLB-Dateien werden angezeigt. Dateien als <em>Vorschau</em> markieren = öffentlich sichtbar im Viewer (auch bei Bezahlprodukten), aber nicht in der Download-Liste. Bei Gratisprodukten werden alle 3D-Dateien automatisch im Viewer gezeigt.</p>
+                <br><b>3D-Viewer:</b> STL/OBJ/3MF/GLB-Dateien werden angezeigt. Bei <b>.scad</b>-Dateien erzeugt „3D erzeugen“ eine Vorschau (Standard-Parameter der Datei, mit Farben aus <code>color()</code>). Dateien als <em>Vorschau</em> markieren = öffentlich sichtbar im Viewer (auch bei Bezahlprodukten), aber nicht in der Download-Liste. Bei Gratisprodukten werden alle 3D-Dateien automatisch im Viewer gezeigt.</p>
             <?php if ($files): ?>
                 <div class="table-wrap">
                 <table class="table">
@@ -77,9 +77,12 @@
                             <td class="small"><a href="<?= e(url('download/' . $f['id'])) ?>"><?= e($f['original_name']) ?></a></td>
                             <td class="small nowrap"><?= e(human_size((int)$f['size'])) ?></td>
                             <td><input name="file_sort[<?= (int)$f['id'] ?>]" value="<?= (int)$f['sort'] ?>" type="number" class="input-xs"></td>
-                            <td><?php if ($is3d): ?><button class="btn btn-xs <?= $f['is_preview'] ? 'btn-accent' : 'btn-ghost' ?>" form="f-prev-<?= (int)$f['id'] ?>"><?= $f['is_preview'] ? '✓ Vorschau' : 'Vorschau' ?></button><?php else: ?><span class="muted">–</span><?php endif; ?></td>
+                            <td><?php if ($is3d): ?><button class="btn btn-xs <?= $f['is_preview'] ? 'btn-accent' : 'btn-ghost' ?>" form="f-prev-<?= (int)$f['id'] ?>"><?= $f['is_preview'] ? '✓ Vorschau' : 'Vorschau' ?></button>
+                                <?php elseif (file_ext($f['original_name']) === 'scad'): $hasScad = true; ?><button type="button" class="btn btn-xs btn-ghost" data-scad-render data-file-id="<?= (int)$f['id'] ?>" data-src="<?= e(url('preview/' . $f['id'])) ?>" data-name="<?= e($f['original_name']) ?>" data-chunk-url="<?= e(url('admin/upload-chunk')) ?>" title="Rendert die SCAD mit ihren Standard-Parametern und legt eine öffentliche 3D-Vorschau (GLB) an"><?= icon('cube') ?> 3D erzeugen</button>
+                                <?php else: ?><span class="muted">–</span><?php endif; ?></td>
                             <td><button class="btn btn-xs btn-ghost btn-danger-text" form="f-delfile-<?= (int)$f['id'] ?>" data-confirm-btn="Datei löschen?"><?= icon('trash') ?></button></td>
                         </tr>
+                        <?php if (file_ext($f['original_name']) === 'scad'): ?><tr class="scad-status-row"><td colspan="6"><div class="small" data-scad-status="<?= (int)$f['id'] ?>" hidden></div></td></tr><?php endif; ?>
                     <?php endforeach; ?>
                     </tbody>
                 </table>
@@ -113,3 +116,4 @@
     <?php endif; ?>
 </div>
 </div></section>
+<?php $needsScad = !empty($hasScad); ?>

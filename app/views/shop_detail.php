@@ -14,10 +14,13 @@ $u = user();
                 // Standardansicht: '' = automatisch (3D), 'image' = Bild, 'all' = alle Teile, Zahl = bestimmte Datei
                 $dv = (string)($p['default_view'] ?? '');
                 $show3d = $viewerFiles && !($dv === 'image' && $gallery);
-                $multi = count($viewerFiles) > 1;
+                $isDerived = fn($f) => str_ends_with(strtolower($f['original_name']), '.scad.glb');
+                $parts = array_values(array_filter($viewerFiles, fn($f) => !$isDerived($f)));
+                $multi = count($parts) > 1;
                 $initial = null;
                 if ($viewerFiles) {
                     if ($dv === 'all' && $multi) $initial = 'all';
+                    elseif ($dv === '' && ($d = array_values(array_filter($viewerFiles, $isDerived)))) $initial = (string)$d[0]['id'];
                     elseif (ctype_digit($dv)) foreach ($viewerFiles as $vf) if ((int)$vf['id'] === (int)$dv) $initial = (string)$vf['id'];
                     $initial ??= (string)$viewerFiles[0]['id'];
                 }
@@ -36,9 +39,9 @@ $u = user();
                         <div class="viewer-loading" data-viewer-loading><span class="spinner"></span> Modell wird geladen…</div>
                         <div class="viewer-info" data-viewer-info></div>
                         <div class="viewer-tools">
-                            <?php if ($multi): ?>
+                            <?php if (count($viewerFiles) > 1): ?>
                                 <select data-viewer-select aria-label="Modell wählen">
-                                    <option value="all" <?= $initial === 'all' ? 'selected' : '' ?>>Alle Teile (<?= count($viewerFiles) ?>)</option>
+                                    <?php if ($multi): ?><option value="all" <?= $initial === 'all' ? 'selected' : '' ?>>Alle Teile (<?= count($parts) ?>)</option><?php endif; ?>
                                     <?php foreach ($viewerFiles as $vf): ?>
                                         <option value="<?= (int)$vf['id'] ?>" <?= $initial === (string)$vf['id'] ? 'selected' : '' ?>><?= e($vf['label'] ?: $vf['original_name']) ?></option>
                                     <?php endforeach; ?>
@@ -52,7 +55,7 @@ $u = user();
                         </div>
                         <script type="application/json" data-viewer-initial><?= json_encode([
                             'initial' => $initial,
-                            'files' => array_map(fn($vf) => ['id' => (string)$vf['id'], 'url' => url('preview/' . $vf['id']), 'ext' => file_ext($vf['original_name']), 'name' => $vf['label'] ?: $vf['original_name']], $viewerFiles),
+                            'files' => array_map(fn($vf) => ['id' => (string)$vf['id'], 'url' => url('preview/' . $vf['id']), 'ext' => file_ext($vf['original_name']), 'name' => $vf['label'] ?: $vf['original_name'], 'derived' => $isDerived($vf)], $viewerFiles),
                         ], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG) ?></script>
                     </div>
                     <p class="muted small center">Ziehen zum Drehen · Scrollen zum Zoomen · Rechtsklick zum Verschieben</p>
