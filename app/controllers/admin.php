@@ -218,6 +218,7 @@ if ($sub === 'product') {
                     if ($label === '') continue; // leere Zeile
                     $row = [
                         'label'       => mb_substr($label, 0, 120),
+                        'description' => mb_substr(trim(preg_replace('/\s+/u', ' ', (string)($v['description'] ?? ''))), 0, 300),
                         'kind'        => isset(variant_kinds()[$v['kind'] ?? '']) ? $v['kind'] : 'download',
                         'price_cents' => max(0, (int)round((float)str_replace(',', '.', (string)($v['price'] ?? '0')) * 100)),
                         'stock'       => trim((string)($v['stock'] ?? '')) === '' ? null : max(0, (int)$v['stock']),
@@ -225,14 +226,14 @@ if ($sub === 'product') {
                         'sort'        => (int)($v['sort'] ?? 0),
                     ];
                     if ($isNew) {
-                        q('INSERT INTO product_variants (product_id, label, kind, price_cents, stock, active, sort) VALUES (?, ?, ?, ?, ?, ?, ?)',
-                            [$id, $row['label'], $row['kind'], $row['price_cents'], $row['stock'], $row['active'], $row['sort']]);
+                        q('INSERT INTO product_variants (product_id, label, description, kind, price_cents, stock, active, sort) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+                            [$id, $row['label'], $row['description'], $row['kind'], $row['price_cents'], $row['stock'], $row['active'], $row['sort']]);
                         $vid = (int)db()->lastInsertId();
                     } else {
                         $vid = (int)$key;
                         if (!q_val('SELECT 1 FROM product_variants WHERE id = ? AND product_id = ?', [$vid, $id])) continue;
-                        q('UPDATE product_variants SET label = ?, kind = ?, price_cents = ?, stock = ?, active = ?, sort = ? WHERE id = ?',
-                            [$row['label'], $row['kind'], $row['price_cents'], $row['stock'], $row['active'], $row['sort'], $vid]);
+                        q('UPDATE product_variants SET label = ?, description = ?, kind = ?, price_cents = ?, stock = ?, active = ?, sort = ? WHERE id = ?',
+                            [$row['label'], $row['description'], $row['kind'], $row['price_cents'], $row['stock'], $row['active'], $row['sort'], $vid]);
                     }
                     q('DELETE FROM variant_files WHERE variant_id = ?', [$vid]);
                     if ($row['kind'] === 'download') {

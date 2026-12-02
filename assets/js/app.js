@@ -272,6 +272,22 @@
         }));
     }
 
+    // ── Warenkorb: Mengen per +/- ändern, automatisch speichern ──
+    const cartForm = $('[data-cart]');
+    if (cartForm) {
+        let timer;
+        const save = () => { clearTimeout(timer); timer = setTimeout(() => { cartForm.classList.add('is-saving'); cartForm.submit(); }, 600); };
+        $$('[data-stepper]', cartForm).forEach((st) => {
+            const input = $('input', st);
+            const clamp = (n) => Math.max(1, Math.min(parseInt(input.max, 10) || 99, n));
+            $$('[data-step]', st).forEach((b) => b.addEventListener('click', () => {
+                const n = clamp((parseInt(input.value, 10) || 1) + parseInt(b.dataset.step, 10));
+                if (String(n) !== input.value) { input.value = n; save(); }
+            }));
+            input.addEventListener('change', () => { input.value = clamp(parseInt(input.value, 10) || 1); save(); });
+        });
+    }
+
     // ── Produktseite: Varianten-Auswahl ──────────────────
     $$('[data-buybox]').forEach((box) => {
         const form = $('.buyform', box);

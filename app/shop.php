@@ -155,7 +155,7 @@ function cart_items(): array
         $items[$key] = [
             'key' => $key, 'product' => $p, 'variant' => $v, 'kind' => $kind, 'qty' => (int)$qty,
             'price' => $price, 'sum' => $price * (int)$qty,
-            'title' => $p['title'], 'variant_label' => $v['label'] ?? null,
+            'title' => $p['title'], 'variant_label' => $v['label'] ?? null, 'variant_description' => $v['description'] ?? '',
         ];
     }
     if ($changed) $_SESSION['cart'] = array_map(fn($i) => $i['qty'], $items);

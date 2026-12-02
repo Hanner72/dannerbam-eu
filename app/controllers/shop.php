@@ -55,6 +55,7 @@ if ($action === 'cart') {
     if (is_post()) {
         csrf_check();
         $do = $_POST['do'] ?? '';
+        if (isset($_POST['remove'])) $do = 'remove';
         if ($do === 'add') {
             $p = q_one('SELECT * FROM products WHERE id = ? AND published = 1', [(int)($_POST['product_id'] ?? 0)]);
             if (!$p) not_found();
@@ -90,16 +91,26 @@ if ($action === 'cart') {
             redirect(($_POST['then'] ?? '') === 'stay' ? url('shop/' . $p['slug']) : url('shop/cart'));
         }
         if ($do === 'update') {
+            $before = cart_raw();
             foreach ((array)($_POST['qty'] ?? []) as $key => $qty) {
+                if (!isset($before[$key])) continue;
                 [$pid, $vid] = array_map('intval', explode(':', (string)$key) + [1 => 0]);
-                cart_set($pid, $vid ?: null, (int)$qty);
+                cart_set($pid, $vid ?: null, max(0, (int)$qty));
             }
-            cart_items(); // Lagerstände/Mengen prüfen
-            flash('success', 'Warenkorb aktualisiert.');
+            $wanted = cart_raw();
+            $items = cart_items(); // Lagerstände/Mengen prüfen
+            $capped = array_filter($items, fn($i) => ($wanted[$i['key']] ?? 0) > $i['qty']);
+            if ($capped) {
+                $i = reset($capped);
+                flash('info', 'Von „' . $i['title'] . ($i['variant_label'] ? ' – ' . $i['variant_label'] : '') . '“ sind nur ' . $i['qty'] . ' Stück verfügbar.');
+            } else {
+                flash('success', 'Warenkorb aktualisiert.');
+            }
         }
         if ($do === 'remove') {
-            [$pid, $vid] = array_map('intval', explode(':', (string)($_POST['key'] ?? '')) + [1 => 0]);
+            [$pid, $vid] = array_map('intval', explode(':', (string)($_POST['remove'] ?? $_POST['key'] ?? '')) + [1 => 0]);
             cart_set($pid, $vid ?: null, 0);
+            flash('success', 'Artikel entfernt.');
         }
         redirect(url('shop/cart'));
     }

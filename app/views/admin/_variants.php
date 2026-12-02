@@ -14,6 +14,7 @@ $row = function (string $key, array $v, array $linked) use ($kinds, $files) { ?>
             <label class="field" data-stock-field><span>Lager <span class="muted">(leer = ∞)</span></span><input name="variants[<?= e($key) ?>][stock]" type="number" min="0" value="<?= isset($v['stock']) ? (int)$v['stock'] : '' ?>"></label>
             <label class="field"><span>Reihenf.</span><input name="variants[<?= e($key) ?>][sort]" type="number" class="input-xs" value="<?= (int)($v['sort'] ?? 0) ?>"></label>
         </div>
+        <label class="field variant-desc"><span>Kurzbeschreibung <span class="muted">(optional, wird bei der Auswahl angezeigt)</span></span><input name="variants[<?= e($key) ?>][description]" value="<?= e($v['description'] ?? '') ?>" maxlength="300" placeholder="z.B. ca. 120 × 40 mm, PLA, inkl. Schrauben"></label>
         <div class="variant-extra">
             <div class="variant-files" data-files-field>
                 <?php if ($files): ?>

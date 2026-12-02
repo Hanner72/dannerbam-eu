@@ -42,6 +42,7 @@ $hasFreeDownload = (bool)array_filter($byKind['download'], fn($v) => (int)$v['pr
                                 data-price="<?= e($free ? 'Gratis' : money((int)$v['price_cents'])) ?>" data-kind="<?= e($v['kind']) ?>" data-free="<?= $free && $v['kind'] === 'download' ? 1 : 0 ?>">
                             <span class="variant-main">
                                 <strong><?= e($v['label']) ?></strong>
+                                <?php if (($v['description'] ?? '') !== ''): ?><span class="variant-desc-text small"><?= e($v['description']) ?></span><?php endif; ?>
                                 <span class="muted small">
                                     <?php if ($v['kind'] === 'download'): ?>
                                         <?= $vf ? e(implode(', ', array_map(fn($id) => $fileNames[$id]['label'] ?? $fileNames[$id]['original_name'] ?? '', array_filter($vf, fn($id) => isset($fileNames[$id]))))) : 'alle Dateien' ?>

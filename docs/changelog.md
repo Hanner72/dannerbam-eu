@@ -3,6 +3,14 @@
 Neue Versionen oben eintragen. Die erste Zeile `## [X.Y.Z]` bestimmt die Versionsnummer
 der Seite – der Updater vergleicht sie mit der installierten Version.
 
+## [1.3.0] - 2026-12-02
+### Neu
+- **Kurzbeschreibung je Produktvariante** (z.B. Maße, Material, Lieferumfang) – wird in der Variantenauswahl und im Warenkorb angezeigt
+- Warenkorb: Mengen per **+ / −** ändern, wird automatisch gespeichert; Hinweis, wenn weniger Stück auf Lager sind
+
+### Behoben
+- Enter in einem Mengenfeld hat den ersten Artikel entfernt, statt die Menge zu speichern
+
 ## [1.2.3] - 2026-12-02
 ### Behoben
 - Orange Buttons waren unsichtbar (nur bei Mouseover sichtbar): Beim Speichern der Einstellungen wurde eine leere Akzentfarbe als Schwarz übernommen. Das Formular zeigt jetzt das Logo-Orange als Standard, Schwarz wird ignoriert und bestehende Werte werden zurückgesetzt
