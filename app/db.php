@@ -255,13 +255,20 @@ function migrations(): array
         },
 
         // 4 – Vorlagen für AGB und Widerrufsbelehrung (nur, wenn die Seite noch der leere Platzhalter ist)
-        4 => function (PDO $pdo) {
-            $tpl = require APP . '/legal_templates.php';
-            $st = $pdo->prepare("UPDATE pages SET body = ?, updated_at = datetime('now','localtime')
-                WHERE slug = ? AND body LIKE '%Bitte im Adminbereich unter „Seiten“ ausfüllen.%' AND length(body) < 400");
-            foreach ($tpl as $slug => $body) $st->execute([$body, $slug]);
-        },
+        4 => 'apply_legal_templates',
+
+        // 5 – Vorlagen für Impressum und Datenschutzerklärung (gleiche Schutzregel)
+        5 => 'apply_legal_templates',
     ];
+}
+
+/** Rechtstexte aus app/legal_templates.php nur in noch unbearbeitete Platzhalter-Seiten schreiben */
+function apply_legal_templates(PDO $pdo): void
+{
+    $tpl = require APP . '/legal_templates.php';
+    $st = $pdo->prepare("UPDATE pages SET body = ?, updated_at = datetime('now','localtime')
+        WHERE slug = ? AND body LIKE '%Bitte im Adminbereich unter „Seiten“ ausfüllen.%' AND length(body) < 400");
+    foreach ($tpl as $slug => $body) $st->execute([$body, $slug]);
 }
 
 function migrate(PDO $pdo): void

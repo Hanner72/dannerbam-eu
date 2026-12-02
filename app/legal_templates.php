@@ -1,7 +1,7 @@
 <?php
 /**
- * Vorlagen für AGB und Widerrufsbelehrung (österreichisches Recht, B2C-Onlineshop:
- * digitale Downloads + 3D-gedruckte Waren, Vorkasse).
+ * Vorlagen für AGB, Widerrufsbelehrung, Impressum und Datenschutzerklärung
+ * (österreichisches Recht, B2C-Onlineshop: digitale Downloads + 3D-gedruckte Waren, Vorkasse).
  *
  * Werden per Migration nur in noch unbearbeitete Platzhalter-Seiten geschrieben.
  * Alles in [eckigen Klammern] muss im Admin unter „Seiten“ ersetzt werden.
@@ -169,6 +169,165 @@ An:
 - Datum:
 
 (*) Unzutreffendes streichen.
+MD,
+
+'impressum' => <<<'MD'
+# Impressum
+
+> **Vorlage** – bitte alle Angaben in [eckigen Klammern] ersetzen, Nichtzutreffendes löschen und diesen Hinweis anschließend entfernen.
+
+## Informationen gemäß § 5 E-Commerce-Gesetz (ECG), § 14 UGB und Offenlegung gemäß § 25 Mediengesetz
+
+**[Vor- und Nachname bzw. Firmenname]**
+[Straße Hausnummer]
+[PLZ Ort], Österreich
+
+E-Mail: [E-Mail-Adresse]
+Telefon: [Telefonnummer – optional, aber empfohlen]
+
+[UID-Nummer: ATU… – nur falls vorhanden]
+[Firmenbuchnummer: FN … / Firmenbuchgericht: … – nur bei eingetragenem Unternehmen]
+
+## Unternehmensgegenstand
+
+Betrieb des YouTube-Kanals und Instagram-Auftritts „dannerbam_tv“, Herstellung und Verkauf von 3D-gedruckten Teilen sowie Vertrieb von 3D-Konstruktionsdateien und Software.
+
+## Gewerberechtliche Angaben
+
+> Nur ausfüllen, wenn ein Gewerbe angemeldet ist (für den Verkauf gedruckter Teile meist erforderlich) – sonst diesen Abschnitt löschen.
+
+Gewerbe: [z.B. „Handelsgewerbe“ / „Herstellung von Waren mittels 3D-Druck“ (freies Gewerbe)]
+Gewerbebehörde: [Bezirkshauptmannschaft bzw. Magistrat …]
+Mitglied der Wirtschaftskammer [Bundesland]
+Anwendbare Rechtsvorschriften: Gewerbeordnung, abrufbar unter [www.ris.bka.gv.at](https://www.ris.bka.gv.at)
+
+[Umsatzsteuerbefreit – Kleinunternehmer gemäß § 6 Abs. 1 Z 27 UStG. – nur falls zutreffend]
+
+## Offenlegung gemäß § 25 Mediengesetz
+
+**Medieninhaber und Herausgeber:** [Vor- und Nachname bzw. Firmenname], [Ort]
+
+**Grundlegende Richtung:** Informationen, Anleitungen und Videos rund um 3D-Druck, Konstruktion, Software und Maker-Projekte; Onlineshop für Downloads und 3D-gedruckte Teile; Community-Forum.
+
+Dieses Impressum gilt auch für den YouTube-Kanal [youtube.com/@dannerbam_tv](https://www.youtube.com/@dannerbam_tv) und das Instagram-Profil [instagram.com/dannerbam_tv](https://www.instagram.com/dannerbam_tv/).
+
+## Verbraucherstreitbeilegung
+
+Verbraucher können sich bei Streitigkeiten an die Internet Ombudsstelle wenden: [www.ombudsstelle.at](https://www.ombudsstelle.at). [Wir sind zur Teilnahme an einem Streitbeilegungsverfahren vor einer Verbraucherschlichtungsstelle weder verpflichtet noch bereit.]
+
+## Haftung für Inhalte und Links
+
+Die Inhalte dieser Website wurden mit Sorgfalt erstellt. Für die Richtigkeit, Vollständigkeit und Aktualität können wir jedoch keine Gewähr übernehmen. Anleitungen und Konstruktionen werden nach bestem Wissen bereitgestellt; die Umsetzung erfolgt auf eigene Verantwortung.
+
+Diese Website enthält Links zu externen Websites. Auf deren Inhalte haben wir keinen Einfluss; verantwortlich ist der jeweilige Anbieter. Bei Bekanntwerden von Rechtsverletzungen entfernen wir solche Links umgehend.
+
+Für Beiträge im Forum sind die jeweiligen Verfasser verantwortlich. Rechtswidrige Beiträge werden nach Kenntnis gelöscht – Hinweise bitte an [E-Mail-Adresse].
+
+## Urheberrecht
+
+Die Inhalte dieser Website (Texte, Bilder, Videos, 3D-Konstruktionen, Software) unterliegen dem Urheberrecht. Eine Verwendung außerhalb der jeweils angegebenen Lizenz bzw. der [AGB](/index.php?r=page/agb) ist nur mit schriftlicher Zustimmung zulässig.
+MD,
+
+'datenschutz' => <<<'MD'
+# Datenschutzerklärung
+
+> **Vorlage** – bitte alle Angaben in [eckigen Klammern] ersetzen, Nichtzutreffendes löschen und diesen Hinweis anschließend entfernen.
+
+Stand: [TT.MM.JJJJ]
+
+Der Schutz deiner persönlichen Daten ist uns wichtig. Wir verarbeiten deine Daten ausschließlich auf Grundlage der gesetzlichen Bestimmungen (Datenschutz-Grundverordnung – DSGVO, Datenschutzgesetz – DSG, Telekommunikationsgesetz 2021 – TKG 2021). Hier informieren wir dich über die wichtigsten Aspekte der Datenverarbeitung auf dannerbam.eu.
+
+## 1. Verantwortlicher
+
+**[Vor- und Nachname bzw. Firmenname]**
+[Straße Hausnummer], [PLZ Ort], Österreich
+E-Mail: [E-Mail-Adresse]
+
+Ein Datenschutzbeauftragter ist nicht bestellt, da keine gesetzliche Pflicht besteht.
+
+## 2. Das Wichtigste in Kürze
+
+- Keine Analyse- oder Tracking-Tools, keine Werbung, kein Newsletter.
+- Nur **ein technisch notwendiges Cookie** (Sitzung/Login).
+- Schriften, Icons und der 3D-Viewer werden **von unserem eigenen Server** geladen – keine Verbindung zu Google Fonts oder anderen CDNs.
+- **YouTube- und Instagram-Inhalte** werden erst geladen, wenn du aktiv darauf klickst (2-Klick-Lösung).
+
+## 3. Hosting und Server-Logfiles
+
+Diese Website wird bei [Name und Anschrift des Hosting-Anbieters] in [Land, z.B. Österreich/EU] gehostet. Mit dem Anbieter besteht ein Auftragsverarbeitungsvertrag gemäß Art. 28 DSGVO.
+
+Beim Aufruf der Website speichert der Webserver automatisch Informationen in Logfiles: IP-Adresse, Datum und Uhrzeit, aufgerufene Seite, übertragene Datenmenge, Referrer-URL, Browser und Betriebssystem. Diese Daten dienen der Sicherheit und Stabilität des Betriebs (z.B. Abwehr von Angriffen, Fehleranalyse).
+
+- Rechtsgrundlage: berechtigtes Interesse (Art. 6 Abs. 1 lit. f DSGVO)
+- Speicherdauer: [z.B. 30 Tage] – danach werden die Logfiles gelöscht bzw. anonymisiert
+
+## 4. Cookies und lokale Speicherung
+
+Wir verwenden ausschließlich ein technisch notwendiges Sitzungs-Cookie (**„dbsess“**). Es speichert eine zufällige Sitzungskennung, damit du angemeldet bleibst, dein Warenkorb erhalten bleibt und Formulare vor Missbrauch (CSRF) geschützt sind. Das Cookie wird beim Schließen des Browsers gelöscht.
+
+Wenn du dem Laden von YouTube- oder Instagram-Inhalten zustimmst, merkt sich dein Browser diese Entscheidung bis zum Schließen des Tabs im *sessionStorage*. Dabei werden keine Daten an uns übertragen.
+
+- Rechtsgrundlage: § 165 Abs. 3 TKG 2021 (unbedingt erforderlich) und Art. 6 Abs. 1 lit. b bzw. f DSGVO
+
+## 5. Benutzerkonto und Forum
+
+Für Forum, Downloads und Bestellungen kannst du ein Konto anlegen. Dabei verarbeiten wir: **Benutzername, E-Mail-Adresse, Passwort** (nur als sicherer Hash gespeichert, nie im Klartext), Registrierungsdatum und Zeitpunkt der letzten Anmeldung.
+
+**Forenbeiträge** sind öffentlich sichtbar, gemeinsam mit deinem Benutzernamen und der Anzahl deiner Beiträge. Der Benutzername des neuesten Mitglieds wird in der Forenübersicht angezeigt. Gib im Forum bitte keine persönlichen Daten preis, die du nicht veröffentlichen möchtest.
+
+Zum Schutz vor Passwort-Angriffen speichern wir bei fehlgeschlagenen Anmeldeversuchen die IP-Adresse für **15 Minuten**.
+
+- Rechtsgrundlage: Vertrag/Nutzungsverhältnis (Art. 6 Abs. 1 lit. b DSGVO); Schutz vor Missbrauch: berechtigtes Interesse (Art. 6 Abs. 1 lit. f DSGVO)
+- Speicherdauer: bis zur Löschung deines Kontos. Zur Löschung genügt eine E-Mail an [E-Mail-Adresse]. Forenbeiträge bleiben danach ohne Benutzername („Gelöschter Benutzer“) erhalten, damit Diskussionen verständlich bleiben – auf Wunsch löschen wir auch diese.
+
+## 6. Bestellungen und Downloads
+
+Bei einer Bestellung verarbeiten wir: Bestellnummer, bestellte Produkte, Preise, Zahlungsstatus, bei gedruckten Teilen zusätzlich **Name und Lieferadresse**, die gewählte Versandart, eine eventuelle Anmerkung und die Sendungsnummer. Bei Downloads protokollieren wir Produkt, Datei, Zeitpunkt und – falls angemeldet – dein Benutzerkonto (keine IP-Adresse), um Freischaltungen nachweisen und Missbrauch erkennen zu können.
+
+- Rechtsgrundlage: Vertragserfüllung (Art. 6 Abs. 1 lit. b DSGVO), gesetzliche Aufbewahrungspflichten (Art. 6 Abs. 1 lit. c DSGVO)
+- Speicherdauer: Buchhaltungsrelevante Daten **7 Jahre** (§ 132 BAO), darüber hinaus bis zum Ablauf etwaiger Gewährleistungs- oder Rechtsansprüche
+
+**Weitergabe:**
+
+- **Versand:** Name und Lieferadresse an das Versandunternehmen [z.B. Österreichische Post AG, Rochusplatz 1, 1030 Wien], ausschließlich zur Zustellung.
+- **Zahlung per Überweisung:** Die Zahlung wird über unser Bankkonto bei [Bank] abgewickelt.
+- **Zahlung per PayPal** (falls genutzt): Anbieter ist PayPal (Europe) S.à r.l. et Cie, S.C.A., 22–24 Boulevard Royal, L-2449 Luxemburg. PayPal verarbeitet deine Daten in eigener Verantwortung; Details unter [paypal.com/at/legalhub/privacy-full](https://www.paypal.com/at/legalhub/privacy-full).
+- **Steuerberatung:** [falls zutreffend: Name der Steuerberatung] zur Erfüllung steuerlicher Pflichten.
+
+## 7. E-Mails
+
+Wir senden dir E-Mails, die für dein Konto bzw. deine Bestellung notwendig sind (Bestellbestätigung, Zahlungseingang, Versand). Wenn du uns per E-Mail kontaktierst, speichern wir deine Angaben zur Bearbeitung der Anfrage. Werbe-E-Mails senden wir nicht.
+
+## 8. YouTube-Videos
+
+Auf dieser Website sind Videos von YouTube eingebunden. Anbieter ist die Google Ireland Limited, Gordon House, Barrow Street, Dublin 4, Irland.
+
+Vorschaubilder und Videotitel laden wir **über unseren eigenen Server** – beim bloßen Aufruf der Seite werden keine Daten an YouTube übertragen. Erst wenn du auf ein Video klickst, wird es im erweiterten Datenschutzmodus (youtube-nocookie.com) geladen. Dabei werden u.a. deine IP-Adresse und Informationen zu deinem Browser an Google übertragen; Google kann dabei Cookies setzen und Daten in die USA übermitteln. Google ist unter dem EU-US Data Privacy Framework zertifiziert.
+
+- Rechtsgrundlage: deine Einwilligung durch den Klick (Art. 6 Abs. 1 lit. a DSGVO), jederzeit widerrufbar durch Schließen des Tabs
+- Weitere Informationen: [policies.google.com/privacy](https://policies.google.com/privacy)
+
+## 9. Instagram-Beiträge
+
+Instagram-Beiträge werden erst nach deinem Klick auf „Laden“ angezeigt. Anbieter ist die Meta Platforms Ireland Limited, Merrion Road, Dublin 4, D04 X2K5, Irland. Dabei werden u.a. deine IP-Adresse und Browserdaten an Meta übertragen, ggf. auch in die USA. Meta ist unter dem EU-US Data Privacy Framework zertifiziert. Bist du bei Instagram angemeldet, kann Meta den Aufruf deinem Konto zuordnen.
+
+- Rechtsgrundlage: deine Einwilligung durch den Klick (Art. 6 Abs. 1 lit. a DSGVO)
+- Weitere Informationen: [privacycenter.instagram.com/policy](https://privacycenter.instagram.com/policy)
+
+## 10. Links zu sozialen Netzwerken
+
+Links zu YouTube, Instagram und anderen Plattformen sind einfache Verweise. Erst wenn du einen Link anklickst, wirst du zur jeweiligen Plattform weitergeleitet; ab dann gilt deren Datenschutzerklärung. Für unseren YouTube-Kanal und unser Instagram-Profil sind wir gemeinsam mit Google bzw. Meta verantwortlich (Art. 26 DSGVO), soweit die Plattformen uns Statistiken zur Verfügung stellen.
+
+## 11. Datensicherheit
+
+Die Übertragung erfolgt verschlüsselt (HTTPS). Passwörter werden ausschließlich als Hash gespeichert. Datenbank und Dateien liegen in geschützten Verzeichnissen; Sicherungskopien werden für Wiederherstellungszwecke [maximal 10 Versionen] aufbewahrt und danach überschrieben.
+
+## 12. Deine Rechte
+
+Dir stehen grundsätzlich die Rechte auf **Auskunft, Berichtigung, Löschung, Einschränkung der Verarbeitung, Datenübertragbarkeit und Widerspruch** zu (Art. 15–21 DSGVO). Eine erteilte Einwilligung kannst du jederzeit mit Wirkung für die Zukunft widerrufen. Wende dich dazu bitte an [E-Mail-Adresse].
+
+Wenn du glaubst, dass die Verarbeitung deiner Daten gegen das Datenschutzrecht verstößt, kannst du dich bei der Aufsichtsbehörde beschweren:
+**Österreichische Datenschutzbehörde**, Barichgasse 40–42, 1030 Wien, E-Mail: dsb@dsb.gv.at, [www.dsb.gv.at](https://www.dsb.gv.at)
 MD,
 
 ];

@@ -3,6 +3,10 @@
 Neue Versionen oben eintragen. Die erste Zeile `## [X.Y.Z]` bestimmt die Versionsnummer
 der Seite – der Updater vergleicht sie mit der installierten Version.
 
+## [1.2.2] - 2026-12-02
+### Neu
+- Vorlagen für **Impressum** (§ 5 ECG, § 14 UGB, § 25 MedienG) und **Datenschutzerklärung** (DSGVO/DSG/TKG 2021, passend zu den tatsächlichen Datenverarbeitungen der Seite) – werden nur in noch leere Platzhalter-Seiten eingesetzt
+
 ## [1.2.1] - 2026-12-02
 ### Neu
 - Vorlagen für **AGB** und **Widerrufsbelehrung** (österreichisches Recht, Downloads + gedruckte Teile, inkl. Muster-Widerrufsformular) – werden nur in noch leere Platzhalter-Seiten eingesetzt
