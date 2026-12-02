@@ -1,8 +1,7 @@
 <?php
-/** @var array $p @var array $files @var array $images @var array $viewerFiles @var bool $canDl @var ?array $order */
+/** @var array $p @var array $files @var array $images @var array $viewerFiles @var array $variants @var array $access */
 $types = product_types();
 $gallery = array_merge($p['cover_image'] ? [$p['cover_image']] : [], array_column($images, 'stored_name'));
-$isFree = (int)$p['price_cents'] === 0;
 $u = user();
 ?>
 <section class="section section-tight">
@@ -59,44 +58,7 @@ $u = user();
                 <h1 class="product-title"><?= e($p['title']) ?></h1>
                 <?php if ($p['summary']): ?><p class="lead"><?= e($p['summary']) ?></p><?php endif; ?>
 
-                <div class="buybox card">
-                    <div class="buybox-price <?= $isFree ? 'price-free' : '' ?>"><?= e(money((int)$p['price_cents'])) ?></div>
-
-                    <?php if ($canDl): ?>
-                        <?php if ($files): ?>
-                            <div class="filelist">
-                                <?php foreach ($files as $f): ?>
-                                    <a class="file-row" href="<?= e(url('download/' . $f['id'])) ?>">
-                                        <span class="file-ext"><?= e(strtoupper(file_ext($f['original_name']))) ?></span>
-                                        <span class="file-name"><?= e($f['label'] ?: $f['original_name']) ?><span class="muted small"><?= e(human_size((int)$f['size'])) ?></span></span>
-                                        <?= icon('download') ?>
-                                    </a>
-                                <?php endforeach; ?>
-                            </div>
-                        <?php else: ?>
-                            <p class="muted small">Noch keine Dateien hinterlegt.</p>
-                        <?php endif; ?>
-                    <?php elseif ($order && $order['status'] === 'pending'): ?>
-                        <div class="flash flash-info">Bestellung <strong><?= e($order['reference']) ?></strong> wartet auf Zahlungseingang.</div>
-                        <a class="btn btn-ghost btn-block" href="<?= e(url('account')) ?>">Zahlungsinfos anzeigen</a>
-                    <?php elseif ($u): ?>
-                        <form method="post" action="<?= e(url('shop/buy/' . $p['id'])) ?>">
-                            <?= csrf_field() ?>
-                            <button class="btn btn-accent btn-block btn-lg"><?= icon('cart') ?> Jetzt kaufen</button>
-                        </form>
-                        <p class="muted small">Nach Zahlungseingang werden die Downloads in deinem Konto freigeschaltet.</p>
-                    <?php else: ?>
-                        <a class="btn btn-accent btn-block btn-lg" href="<?= e(url('login', ['next' => $_SERVER['REQUEST_URI'] ?? ''])) ?>"><?= icon('lock') ?> Anmelden zum Kaufen</a>
-                    <?php endif; ?>
-
-                    <?php if (!$canDl && $files): ?>
-                        <div class="filelist filelist-locked">
-                            <?php foreach ($files as $f): ?>
-                                <div class="file-row"><span class="file-ext"><?= e(strtoupper(file_ext($f['original_name']))) ?></span><span class="file-name"><?= e($f['label'] ?: $f['original_name']) ?><span class="muted small"><?= e(human_size((int)$f['size'])) ?></span></span><?= icon('lock') ?></div>
-                            <?php endforeach; ?>
-                        </div>
-                    <?php endif; ?>
-                </div>
+                <?php partial('partials/buybox', compact('p', 'variants', 'variantFiles', 'files', 'access', 'pendingOrder')); ?>
 
                 <dl class="meta-list">
                     <?php if ($p['version']): ?><dt>Version</dt><dd><?= e($p['version']) ?></dd><?php endif; ?>

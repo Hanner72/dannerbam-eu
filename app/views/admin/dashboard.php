@@ -12,7 +12,8 @@
         <div class="stat card"><span class="muted small">Benutzer</span><b><?= $stats['users'] ?></b></div>
         <div class="stat card"><span class="muted small">Produkte</span><b><?= $stats['products'] ?></b></div>
         <div class="stat card"><span class="muted small">Downloads (30 T.)</span><b><?= $stats['dl30'] ?></b><span class="muted small"><?= $stats['downloads'] ?> gesamt</span></div>
-        <div class="stat card"><span class="muted small">Offene Bestellungen</span><b><?= $stats['pending'] ?></b></div>
+        <a class="stat card" href="<?= e(url('admin/orders', ['status' => 'open'])) ?>"><span class="muted small">Zahlung offen</span><b><?= $stats['pending'] ?></b></a>
+        <a class="stat card" href="<?= e(url('admin/orders', ['status' => 'toship'])) ?>"><span class="muted small">Zu versenden</span><b><?= $stats['toship'] ?></b></a>
         <div class="stat card"><span class="muted small">Umsatz</span><b><?= e(money($stats['revenue']) === 'Gratis' ? '0,00 €' : money($stats['revenue'])) ?></b></div>
         <div class="stat card"><span class="muted small">Forenbeiträge</span><b><?= $stats['posts'] ?></b></div>
     </div>

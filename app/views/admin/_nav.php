@@ -1,10 +1,12 @@
 <?php
 $cur = explode('/', current_route())[1] ?? '';
-$pending = (int)q_val("SELECT COUNT(*) FROM orders WHERE status = 'pending'");
+$pending = (int)q_val("SELECT COUNT(*) FROM orders WHERE status = 'pending'")
+    + (int)q_val("SELECT COUNT(DISTINCT o.id) FROM orders o JOIN order_items i ON i.order_id = o.id WHERE o.status = 'paid' AND i.kind = 'physical'");
 $items = ['' => ['Dashboard', 'grid'], 'products' => ['Produkte', 'cube'], 'orders' => ['Bestellungen', 'cart'],
     'forum' => ['Forum', 'chat'], 'users' => ['Benutzer', 'user'], 'pages' => ['Seiten', 'file'],
     'settings' => ['Einstellungen', 'settings'], 'update' => ['System-Update', 'refresh']];
 if ($cur === 'product') $cur = 'products';
+if ($cur === 'order') $cur = 'orders';
 ?>
 <aside class="admin-nav">
     <?php foreach ($items as $k => [$label, $ic]): ?>

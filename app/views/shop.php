@@ -5,10 +5,11 @@
         <form class="filterbar" method="get" action="<?= e(url('shop')) ?>">
             <?php if (!config('pretty_urls')): ?><input type="hidden" name="r" value="shop"><?php endif; ?>
             <div class="chips">
-                <a href="<?= e(url('shop', array_filter(['q' => $search, 'sort' => $sort]))) ?>" class="chip <?= $type === '' ? 'active' : '' ?>">Alle</a>
+                <a href="<?= e(url('shop', array_filter(['q' => $search, 'sort' => $sort]))) ?>" class="chip <?= $type === '' && !$printed ? 'active' : '' ?>">Alle</a>
                 <?php foreach (product_types() as $k => $label): ?>
-                    <a href="<?= e(url('shop', array_filter(['type' => $k, 'q' => $search, 'sort' => $sort]))) ?>" class="chip <?= $type === $k ? 'active' : '' ?>"><?= e($label) ?></a>
+                    <a href="<?= e(url('shop', array_filter(['type' => $k, 'q' => $search, 'sort' => $sort]))) ?>" class="chip <?= $type === $k && !$printed ? 'active' : '' ?>"><?= e($label) ?></a>
                 <?php endforeach; ?>
+                <a href="<?= e(url('shop', array_filter(['printed' => 1, 'q' => $search, 'sort' => $sort]))) ?>" class="chip <?= $printed ? 'active' : '' ?>"><?= icon('box', 'ico-s') ?> Gedruckt erhältlich</a>
             </div>
             <input type="hidden" name="type" value="<?= e($type) ?>">
             <div class="filter-right">

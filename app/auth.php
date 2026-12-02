@@ -56,11 +56,4 @@ function login_failed(): void
     q('INSERT INTO login_attempts (ip, created_at) VALUES (?, ?)', [client_ip(), time()]);
 }
 
-/** Darf der Nutzer die Dateien des Produkts herunterladen? */
-function can_download(array $product, ?array $u): bool
-{
-    if ((int)$product['price_cents'] === 0) return true;
-    if (!$u) return false;
-    if ($u['role'] === 'admin') return true;
-    return (bool)q_val("SELECT 1 FROM orders WHERE user_id = ? AND product_id = ? AND status = 'paid'", [$u['id'], $product['id']]);
-}
+// Download-Berechtigungen: siehe download_access() in app/shop.php

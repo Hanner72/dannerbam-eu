@@ -108,12 +108,18 @@ if (is_post()) {
         }
     }
     if (($_POST['do'] ?? '') === 'cancel_order') {
-        q("UPDATE orders SET status = 'cancelled' WHERE id = ? AND user_id = ? AND status = 'pending'", [(int)$_POST['order_id'], $u['id']]);
+        $oid = (int)($_POST['order_id'] ?? 0);
+        if (q_val("SELECT 1 FROM orders WHERE id = ? AND user_id = ? AND status = 'pending'", [$oid, $u['id']])) {
+            q("UPDATE orders SET status = 'cancelled' WHERE id = ?", [$oid]);
+            order_restock($oid);
+            notify_admin('Bestellung storniert', "{$u['username']} hat eine offene Bestellung storniert.\n" . abs_url('admin/order/' . $oid));
+        }
         flash('success', 'Bestellung storniert.');
         redirect(url('account'));
     }
 }
-$orders = q_all("SELECT o.*, p.title, p.slug, p.cover_image FROM orders o JOIN products p ON p.id = o.product_id
-    WHERE o.user_id = ? AND o.status != 'cancelled' ORDER BY o.id DESC", [$u['id']]);
+$orders = q_all("SELECT * FROM orders WHERE user_id = ? ORDER BY id DESC LIMIT 50", [$u['id']]);
+foreach ($orders as &$o) $o['items'] = order_items((int)$o['id']);
+unset($o);
 $myThreads = q_all('SELECT id, title, last_post_at, reply_count FROM forum_threads WHERE user_id = ? ORDER BY last_post_at DESC LIMIT 10', [$u['id']]);
 view('account', ['title' => 'Mein Konto', 'u' => $u, 'orders' => $orders, 'myThreads' => $myThreads, 'errors' => $errors]);

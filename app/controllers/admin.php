@@ -11,7 +11,8 @@ if ($sub === '') {
         'downloads' => (int)q_val('SELECT COUNT(*) FROM download_log'),
         'dl30'      => (int)q_val("SELECT COUNT(*) FROM download_log WHERE created_at > datetime('now','localtime','-30 days')"),
         'pending'   => (int)q_val("SELECT COUNT(*) FROM orders WHERE status = 'pending'"),
-        'revenue'   => (int)q_val("SELECT COALESCE(SUM(price_cents),0) FROM orders WHERE status = 'paid'"),
+        'revenue'   => (int)q_val("SELECT COALESCE(SUM(total_cents),0) FROM orders WHERE status IN ('paid','shipped')"),
+        'toship'    => (int)q_val("SELECT COUNT(DISTINCT o.id) FROM orders o JOIN order_items i ON i.order_id = o.id WHERE o.status = 'paid' AND i.kind = 'physical'"),
         'posts'     => (int)q_val('SELECT COUNT(*) FROM forum_posts'),
     ];
     $latestPosts = q_all('SELECT p.id, p.body, p.created_at, t.title, t.id AS tid, u.username FROM forum_posts p
@@ -28,7 +29,7 @@ if ($sub === 'settings') {
     $keys = ['site_name', 'site_tagline', 'hero_title', 'hero_text', 'accent_color', 'admin_email', 'mail_from',
         'youtube_channel_id', 'youtube_url', 'instagram_url', 'instagram_handle', 'instagram_posts',
         'tiktok_url', 'github_url', 'discord_url', 'printables_url', 'thingiverse_url',
-        'payment_info', 'paypal_me', 'registration_open'];
+        'payment_info', 'paypal_me', 'shipping_methods', 'free_shipping_from', 'registration_open'];
     if (is_post()) {
         csrf_check();
         foreach ($keys as $k) {
@@ -205,6 +206,41 @@ if ($sub === 'product') {
                     q('UPDATE product_files SET label = ?, sort = ? WHERE id = ? AND product_id = ?',
                         [trim((string)$label), (int)($_POST['file_sort'][$fid] ?? 0), (int)$fid, $id]);
                 }
+                // Varianten (bestehende: variants[<id>], neue: variants[n<zahl>])
+                $productFileIds = array_map('intval', array_column(q_all('SELECT id FROM product_files WHERE product_id = ?', [$id]), 'id'));
+                foreach ((array)($_POST['variants'] ?? []) as $key => $v) {
+                    $isNew = str_starts_with((string)$key, 'n');
+                    $label = trim((string)($v['label'] ?? ''));
+                    if (!$isNew && !empty($v['delete'])) {
+                        q('DELETE FROM product_variants WHERE id = ? AND product_id = ?', [(int)$key, $id]);
+                        continue;
+                    }
+                    if ($label === '') continue; // leere Zeile
+                    $row = [
+                        'label'       => mb_substr($label, 0, 120),
+                        'kind'        => isset(variant_kinds()[$v['kind'] ?? '']) ? $v['kind'] : 'download',
+                        'price_cents' => max(0, (int)round((float)str_replace(',', '.', (string)($v['price'] ?? '0')) * 100)),
+                        'stock'       => trim((string)($v['stock'] ?? '')) === '' ? null : max(0, (int)$v['stock']),
+                        'active'      => empty($v['active']) ? 0 : 1,
+                        'sort'        => (int)($v['sort'] ?? 0),
+                    ];
+                    if ($isNew) {
+                        q('INSERT INTO product_variants (product_id, label, kind, price_cents, stock, active, sort) VALUES (?, ?, ?, ?, ?, ?, ?)',
+                            [$id, $row['label'], $row['kind'], $row['price_cents'], $row['stock'], $row['active'], $row['sort']]);
+                        $vid = (int)db()->lastInsertId();
+                    } else {
+                        $vid = (int)$key;
+                        if (!q_val('SELECT 1 FROM product_variants WHERE id = ? AND product_id = ?', [$vid, $id])) continue;
+                        q('UPDATE product_variants SET label = ?, kind = ?, price_cents = ?, stock = ?, active = ?, sort = ? WHERE id = ?',
+                            [$row['label'], $row['kind'], $row['price_cents'], $row['stock'], $row['active'], $row['sort'], $vid]);
+                    }
+                    q('DELETE FROM variant_files WHERE variant_id = ?', [$vid]);
+                    if ($row['kind'] === 'download') {
+                        foreach ((array)($v['files'] ?? []) as $fid) {
+                            if (in_array((int)$fid, $productFileIds, true)) q('INSERT OR IGNORE INTO variant_files (variant_id, file_id) VALUES (?, ?)', [$vid, (int)$fid]);
+                        }
+                    }
+                }
             } catch (RuntimeException $e) {
                 flash('error', $e->getMessage());
                 redirect(url('admin/product/' . $id));
@@ -217,31 +253,78 @@ if ($sub === 'product') {
 
     $files = $id ? q_all('SELECT * FROM product_files WHERE product_id = ? ORDER BY sort, id', [$id]) : [];
     $images = $id ? q_all('SELECT * FROM product_images WHERE product_id = ? ORDER BY sort, id', [$id]) : [];
-    view('admin/product_edit', ['title' => $p ? 'Produkt bearbeiten' : 'Neues Produkt', 'p' => $p ?? [], 'files' => $files, 'images' => $images, 'errors' => $errors]);
+    $variants = $id ? product_variants($id, false) : [];
+    $variantFiles = [];
+    foreach ($variants as $v) $variantFiles[$v['id']] = array_map('intval', array_column(q_all('SELECT file_id FROM variant_files WHERE variant_id = ?', [$v['id']]), 'file_id'));
+    view('admin/product_edit', ['title' => $p ? 'Produkt bearbeiten' : 'Neues Produkt', 'p' => $p ?? [], 'files' => $files, 'images' => $images,
+        'variants' => $variants, 'variantFiles' => $variantFiles, 'errors' => $errors]);
     return;
 }
 
 // ── Bestellungen ──────────────────────────────────────────────────────────
-if ($sub === 'orders') {
+if ($sub === 'order') {
+    $o = q_one('SELECT o.*, u.email, u.username FROM orders o JOIN users u ON u.id = o.user_id WHERE o.id = ?', [(int)($parts[2] ?? 0)]);
+    if (!$o) not_found();
     if (is_post()) {
         csrf_check();
-        $o = q_one('SELECT o.*, u.email, u.username, p.title, p.slug FROM orders o JOIN users u ON u.id = o.user_id JOIN products p ON p.id = o.product_id WHERE o.id = ?', [(int)$_POST['order_id']]);
-        if ($o) {
-            $status = match ($_POST['do'] ?? '') { 'paid' => 'paid', 'cancel' => 'cancelled', 'pending' => 'pending', default => $o['status'] };
-            q("UPDATE orders SET status = ?, paid_at = CASE WHEN ? = 'paid' THEN datetime('now','localtime') ELSE NULL END WHERE id = ?", [$status, $status, $o['id']]);
-            if ($status === 'paid' && $o['status'] !== 'paid') {
-                send_mail($o['email'], 'Freigeschaltet: ' . $o['title'],
-                    "Hallo {$o['username']},\n\ndeine Zahlung für „{$o['title']}“ ist eingegangen – die Downloads sind jetzt freigeschaltet:\n"
-                    . full_base_url() . str_replace(base_url(), '', url('shop/' . $o['slug'])) . "\n\nDanke für deine Unterstützung!\n" . setting('site_name', 'dannerbam'));
+        $do = $_POST['do'] ?? '';
+        $hasPhysical = order_has_physical((int)$o['id']);
+        $hasDownload = (bool)q_val("SELECT 1 FROM order_items WHERE order_id = ? AND kind = 'download'", [$o['id']]);
+        $old = $o['status'];
+        if ($do === 'paid' && in_array($old, ['pending', 'cancelled'], true)) {
+            if ($old === 'cancelled') {
+                // wieder aktivieren → Lager erneut reduzieren
+                foreach (q_all("SELECT variant_id, qty FROM order_items WHERE order_id = ? AND kind = 'physical' AND variant_id IS NOT NULL", [$o['id']]) as $i)
+                    q('UPDATE product_variants SET stock = MAX(0, stock - ?) WHERE id = ? AND stock IS NOT NULL', [$i['qty'], $i['variant_id']]);
             }
-            flash('success', 'Bestellung ' . $o['reference'] . ' → ' . $status);
+            q("UPDATE orders SET status = 'paid', paid_at = datetime('now','localtime') WHERE id = ?", [$o['id']]);
+            send_mail($o['email'], 'Zahlung erhalten: ' . $o['reference'],
+                "Hallo {$o['username']},\n\ndeine Zahlung für die Bestellung {$o['reference']} ist eingegangen – danke!\n\n"
+                . ($hasDownload ? "Deine Downloads sind jetzt freigeschaltet: " . abs_url('account') . "\n" : '')
+                . ($hasPhysical ? "Dein Teil wird jetzt gedruckt bzw. für den Versand vorbereitet. Du bekommst eine Nachricht, sobald es unterwegs ist.\n" : '')
+                . "\n" . order_summary_text($o) . "\n\n" . setting('site_name', 'dannerbam'));
+            flash('success', 'Als bezahlt markiert – Kunde wurde benachrichtigt.');
+        } elseif ($do === 'shipped' && $old === 'paid') {
+            $tracking = mb_substr(trim((string)($_POST['tracking'] ?? '')), 0, 100);
+            q("UPDATE orders SET status = 'shipped', shipped_at = datetime('now','localtime'), tracking = ? WHERE id = ?", [$tracking ?: null, $o['id']]);
+            send_mail($o['email'], 'Versendet: ' . $o['reference'],
+                "Hallo {$o['username']},\n\ndeine Bestellung {$o['reference']} ist " . (stripos((string)$o['shipping_method'], 'abhol') !== false ? 'abholbereit' : 'unterwegs') . "!\n"
+                . ($tracking ? "Sendungsnummer: $tracking\n" : '') . "\nViel Spaß damit!\n" . setting('site_name', 'dannerbam'));
+            flash('success', 'Als versendet markiert – Kunde wurde benachrichtigt.');
+        } elseif ($do === 'cancel' && in_array($old, ['pending', 'paid'], true)) {
+            q("UPDATE orders SET status = 'cancelled' WHERE id = ?", [$o['id']]);
+            order_restock((int)$o['id']);
+            flash('success', 'Bestellung storniert, Lagerstand zurückgebucht.');
+        } elseif ($do === 'pending' && in_array($old, ['paid', 'shipped'], true)) {
+            q("UPDATE orders SET status = 'pending', paid_at = NULL, shipped_at = NULL WHERE id = ?", [$o['id']]);
+            flash('success', 'Zurück auf „Zahlung offen“ gesetzt (Downloads wieder gesperrt).');
+        } elseif ($do === 'tracking') {
+            q('UPDATE orders SET tracking = ? WHERE id = ?', [mb_substr(trim((string)($_POST['tracking'] ?? '')), 0, 100) ?: null, $o['id']]);
+            flash('success', 'Sendungsnummer gespeichert.');
         }
-        redirect(url('admin/orders', ['status' => $_GET['status'] ?? '']));
+        redirect(url('admin/order/' . $o['id']));
     }
-    $status = $_GET['status'] ?? 'pending';
-    $where = in_array($status, ['pending', 'paid', 'cancelled'], true) ? 'WHERE o.status = ?' : '';
-    $orders = q_all("SELECT o.*, u.username, u.email, p.title FROM orders o JOIN users u ON u.id = o.user_id JOIN products p ON p.id = o.product_id $where ORDER BY o.id DESC LIMIT 300", $where ? [$status] : []);
-    view('admin/orders', ['title' => 'Bestellungen', 'orders' => $orders, 'status' => $status]);
+    view('admin/order', ['title' => 'Bestellung ' . $o['reference'], 'o' => $o, 'items' => order_items((int)$o['id'])]);
+    return;
+}
+
+if ($sub === 'orders') {
+    $status = $_GET['status'] ?? 'open';
+    $where = match ($status) {
+        'open'    => "WHERE o.status = 'pending'",
+        'toship'  => "WHERE o.status = 'paid' AND EXISTS (SELECT 1 FROM order_items i WHERE i.order_id = o.id AND i.kind = 'physical')",
+        'paid', 'shipped', 'cancelled' => "WHERE o.status = '$status'",
+        default   => '',
+    };
+    $orders = q_all("SELECT o.*, u.username, u.email,
+            (SELECT GROUP_CONCAT(i.qty || '× ' || i.title || COALESCE(' – ' || i.variant_label, ''), '; ') FROM order_items i WHERE i.order_id = o.id) AS summary,
+            (SELECT COUNT(*) FROM order_items i WHERE i.order_id = o.id AND i.kind = 'physical') AS physical
+        FROM orders o JOIN users u ON u.id = o.user_id $where ORDER BY o.id DESC LIMIT 300");
+    $counts = [
+        'open'   => (int)q_val("SELECT COUNT(*) FROM orders WHERE status = 'pending'"),
+        'toship' => (int)q_val("SELECT COUNT(DISTINCT o.id) FROM orders o JOIN order_items i ON i.order_id = o.id WHERE o.status = 'paid' AND i.kind = 'physical'"),
+    ];
+    view('admin/orders', ['title' => 'Bestellungen', 'orders' => $orders, 'status' => $status, 'counts' => $counts]);
     return;
 }
 
@@ -297,7 +380,7 @@ if ($sub === 'users') {
     }
     $search = trim((string)($_GET['q'] ?? ''));
     $users = q_all('SELECT u.*, (SELECT COUNT(*) FROM forum_posts p WHERE p.user_id = u.id) AS posts,
-        (SELECT COUNT(*) FROM orders o WHERE o.user_id = u.id AND o.status = \'paid\') AS purchases
+        (SELECT COUNT(*) FROM orders o WHERE o.user_id = u.id AND o.status IN (\'paid\',\'shipped\')) AS purchases
         FROM users u WHERE (? = \'\' OR username LIKE ? OR email LIKE ?) ORDER BY u.id DESC LIMIT 300', [$search, "%$search%", "%$search%"]);
     view('admin/users', ['title' => 'Benutzer', 'users' => $users, 'search' => $search]);
     return;

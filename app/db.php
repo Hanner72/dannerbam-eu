@@ -180,6 +180,79 @@ function migrations(): array
 
         // 2 – Logo-Design: alte Standard-Akzentfarbe entfernen (sonst überschreibt sie das Logo-Orange)
         2 => "UPDATE settings SET value = '' WHERE key = 'accent_color' AND lower(value) IN ('#ff6a2b', '#ff6700')",
+
+        // 3 – Produktvarianten (Größen, Download vs. gedrucktes Teil), Warenkorb-Bestellungen mit Positionen & Versand
+        3 => function (PDO $pdo) {
+            $pdo->exec(<<<SQL
+                CREATE TABLE product_variants (
+                    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+                    product_id  INTEGER NOT NULL REFERENCES products(id) ON DELETE CASCADE,
+                    label       TEXT NOT NULL,
+                    kind        TEXT NOT NULL DEFAULT 'download',   -- download | physical
+                    price_cents INTEGER NOT NULL DEFAULT 0,
+                    stock       INTEGER,                            -- NULL = unbegrenzt (nur bei physical relevant)
+                    active      INTEGER NOT NULL DEFAULT 1,
+                    sort        INTEGER NOT NULL DEFAULT 0
+                );
+                CREATE INDEX idx_variants_product ON product_variants(product_id, sort);
+                -- Welche Dateien eine Download-Variante freischaltet (keine Einträge = alle Dateien)
+                CREATE TABLE variant_files (
+                    variant_id INTEGER NOT NULL REFERENCES product_variants(id) ON DELETE CASCADE,
+                    file_id    INTEGER NOT NULL REFERENCES product_files(id) ON DELETE CASCADE,
+                    PRIMARY KEY (variant_id, file_id)
+                );
+
+                CREATE TABLE orders_new (
+                    id              INTEGER PRIMARY KEY AUTOINCREMENT,
+                    user_id         INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                    reference       TEXT NOT NULL UNIQUE,
+                    status          TEXT NOT NULL DEFAULT 'pending',   -- pending | paid | shipped | cancelled
+                    items_cents     INTEGER NOT NULL DEFAULT 0,
+                    shipping_cents  INTEGER NOT NULL DEFAULT 0,
+                    total_cents     INTEGER NOT NULL DEFAULT 0,
+                    shipping_method TEXT,
+                    ship_name       TEXT,
+                    ship_street     TEXT,
+                    ship_zip        TEXT,
+                    ship_city       TEXT,
+                    ship_country    TEXT,
+                    note            TEXT,
+                    tracking        TEXT,
+                    created_at      TEXT NOT NULL DEFAULT (datetime('now','localtime')),
+                    paid_at         TEXT,
+                    shipped_at      TEXT
+                );
+                CREATE TABLE order_items (
+                    id            INTEGER PRIMARY KEY AUTOINCREMENT,
+                    order_id      INTEGER NOT NULL REFERENCES orders_new(id) ON DELETE CASCADE,
+                    product_id    INTEGER REFERENCES products(id) ON DELETE SET NULL,
+                    variant_id    INTEGER REFERENCES product_variants(id) ON DELETE SET NULL,
+                    title         TEXT NOT NULL,
+                    variant_label TEXT,
+                    kind          TEXT NOT NULL DEFAULT 'download',
+                    qty           INTEGER NOT NULL DEFAULT 1,
+                    price_cents   INTEGER NOT NULL DEFAULT 0
+                );
+                CREATE INDEX idx_items_order ON order_items(order_id);
+                CREATE INDEX idx_items_product ON order_items(product_id);
+
+                -- Bestehende Bestellungen (1 Produkt je Bestellung) übernehmen
+                INSERT INTO orders_new (id, user_id, reference, status, items_cents, total_cents, created_at, paid_at)
+                    SELECT id, user_id, reference, status, price_cents, price_cents, created_at, paid_at FROM orders;
+                INSERT INTO order_items (order_id, product_id, title, kind, qty, price_cents)
+                    SELECT o.id, o.product_id, COALESCE(p.title, 'Produkt'), 'download', 1, o.price_cents
+                    FROM orders o LEFT JOIN products p ON p.id = o.product_id;
+                DROP TABLE orders;
+                ALTER TABLE orders_new RENAME TO orders;
+                CREATE INDEX idx_orders_user ON orders(user_id, status);
+
+                INSERT OR IGNORE INTO pages (slug, title, body) VALUES
+                    ('agb', 'AGB', '## Allgemeine Geschäftsbedingungen\n\n*Bitte im Adminbereich unter „Seiten“ ausfüllen.*'),
+                    ('widerruf', 'Widerrufsbelehrung', '## Widerrufsbelehrung\n\n*Bitte im Adminbereich unter „Seiten“ ausfüllen.*\n\nHinweis: Bei digitalen Inhalten (Downloads) erlischt das Widerrufsrecht, wenn der Download mit ausdrücklicher Zustimmung vor Ablauf der Widerrufsfrist beginnt.');
+                INSERT OR IGNORE INTO settings (key, value) VALUES
+                    ('shipping_methods', 'Österreich | 4,90\nDeutschland & EU | 9,90\nSelbstabholung | 0');
+                SQL);
+        },
     ];
 }
 

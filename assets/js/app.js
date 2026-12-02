@@ -271,4 +271,114 @@
             }
         }));
     }
+
+    // ── Produktseite: Varianten-Auswahl ──────────────────
+    $$('[data-buybox]').forEach((box) => {
+        const form = $('.buyform', box);
+        if (!form) return;
+        const priceEl = $('[data-buybox-price]', box);
+        const qty = $('[data-qty]', box);
+        const buyBtn = $('[data-buy-btn]', box);
+        const freeBtn = $('[data-free-btn]', box);
+        const shipNote = $('[data-ship-note]', box);
+        const groups = $$('[data-kind-group]', box);
+        const tabs = $$('[data-kind-tab]', box);
+        const defaultPrice = priceEl.textContent;
+
+        const update = () => {
+            const r = $('input[name=variant_id]:checked', form);
+            priceEl.textContent = r ? r.dataset.price : defaultPrice;
+            priceEl.classList.toggle('price-free', !!r && r.dataset.price === 'Gratis');
+            const physical = r && r.dataset.kind === 'physical';
+            const free = r && r.dataset.free === '1';
+            qty.hidden = !physical;
+            buyBtn.hidden = free;
+            freeBtn.hidden = !free;
+            if (shipNote) shipNote.hidden = !!r && !physical;
+            buyBtn.disabled = !r;
+        };
+        const showKind = (kind) => {
+            tabs.forEach((t) => t.classList.toggle('active', t.dataset.kindTab === kind));
+            groups.forEach((g) => (g.hidden = tabs.length > 0 && g.dataset.kindGroup !== kind));
+            const cur = $('input[name=variant_id]:checked', form);
+            if (!cur || cur.dataset.kind !== kind) {
+                const first = $(`[data-kind-group="${kind}"] input[name=variant_id]:not(:disabled)`, form);
+                if (cur) cur.checked = false;
+                if (first) first.checked = true;
+            }
+            update();
+        };
+        tabs.forEach((t) => t.addEventListener('click', () => showKind(t.dataset.kindTab)));
+        form.addEventListener('change', update);
+        form.addEventListener('submit', (e) => { if (!$('input[name=variant_id]:checked', form)) { e.preventDefault(); alert('Bitte eine Variante wählen.'); } });
+        showKind(tabs[0]?.dataset.kindTab || groups[0]?.dataset.kindGroup);
+    });
+
+    // ── Kasse: Versandkosten & Abholung ──────────────────
+    const co = $('[data-checkout]');
+    if (co) {
+        const totalEl = $('[data-total-display]', co);
+        const shipEl = $('[data-ship-display]', co);
+        const items = parseInt(totalEl.dataset.items, 10);
+        const fmt = (c) => (c / 100).toFixed(2).replace('.', ',').replace(/\B(?=(\d{3})+(?!\d))/g, '.') + ' €';
+        const update = () => {
+            const m = $('input[name=method]:checked', co);
+            if (!shipEl) return;
+            const ship = m ? parseInt(m.dataset.shipCents, 10) : 0;
+            shipEl.textContent = m ? (ship ? fmt(ship) : 'kostenlos') : '–';
+            totalEl.textContent = fmt(items + ship);
+            const pickup = m && m.dataset.pickup === '1';
+            $$('[data-addr]', co).forEach((f) => {
+                f.classList.toggle('off', pickup);
+                $('input', f).required = !pickup;
+            });
+        };
+        co.addEventListener('change', update);
+        update();
+    }
+
+    // ── Admin: Varianten-Editor ──────────────────────────
+    const vlist = $('[data-variant-list]');
+    if (vlist) {
+        const tpl = $('[data-variant-template]');
+        let n = 1;
+        const syncRow = (row) => {
+            const kind = $('[data-variant-kind]', row).value;
+            $('[data-files-field]', row).hidden = kind !== 'download';
+            $('[data-stock-field]', row).style.visibility = kind === 'physical' ? '' : 'hidden';
+        };
+        const addRow = (values = {}) => {
+            n++;
+            const html = tpl.innerHTML.replaceAll('__KEY__', 'n' + n);
+            const wrap = document.createElement('div');
+            wrap.innerHTML = html.trim();
+            const row = wrap.firstElementChild;
+            if (values.label) $('input[name$="[label]"]', row).value = values.label;
+            if (values.kind) $('[data-variant-kind]', row).value = values.kind;
+            if (values.price) $('input[name$="[price]"]', row).value = values.price;
+            $('input[name$="[sort]"]', row).value = values.sort ?? n;
+            vlist.appendChild(row);
+            syncRow(row);
+            return row;
+        };
+        const emptyRows = () => $$('[data-variant-row]', vlist).filter((r) => !r.querySelector('input[name$="[label]"]').value.trim() && !r.querySelector('input[name$="[delete]"]'));
+        $$('[data-variant-row]', vlist).forEach(syncRow);
+        vlist.addEventListener('change', (e) => { if (e.target.matches('[data-variant-kind]')) syncRow(e.target.closest('[data-variant-row]')); });
+        $('[data-variant-add]')?.addEventListener('click', () => $('input', addRow()).focus());
+        $$('[data-variant-preset]').forEach((b) => b.addEventListener('click', () => {
+            emptyRows().forEach((r) => r.remove());
+            const presets = {
+                'dl-print': [
+                    { label: 'STL/3MF-Dateien', kind: 'download', price: '0,00' },
+                    { label: 'Fertig gedruckt', kind: 'physical', price: '' },
+                ],
+                sizes: ['S', 'M', 'L'].flatMap((s, i) => [
+                    { label: `Größe ${s} – Dateien`, kind: 'download', price: '', sort: i * 2 + 1 },
+                    { label: `Größe ${s} – gedruckt`, kind: 'physical', price: '', sort: i * 2 + 2 },
+                ]),
+            };
+            presets[b.dataset.variantPreset].forEach((v) => addRow(v));
+            alert('Vorlage eingefügt – bitte Preise eintragen und speichern.');
+        }));
+    }
 })();

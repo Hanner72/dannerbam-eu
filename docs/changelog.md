@@ -3,6 +3,17 @@
 Neue Versionen oben eintragen. Die erste Zeile `## [X.Y.Z]` bestimmt die Versionsnummer
 der Seite – der Updater vergleicht sie mit der installierten Version.
 
+## [1.2.0] - 2026-12-02
+### Neu
+- **Produktvarianten:** beliebig viele Varianten je Produkt (z.B. Größen), jeweils mit eigenem Preis
+- Variantenart **Download** (schaltet alle oder ausgewählte Dateien frei, 0 € = gratis) oder **Gedrucktes Teil** (Versand, optional mit Lagerstand)
+- Produktseite mit Umschalter „3D-Dateien / Gedrucktes Teil“, Variantenauswahl und Menge
+- **Warenkorb und Kasse** mit Lieferadresse, Versandarten (inkl. Selbstabholung), versandkostenfrei-Grenze, AGB-/Widerrufs-Bestätigung
+- Bestellungen mit mehreren Positionen; Admin-Bestelldetail mit „Zahlung eingegangen“, „Versendet“ (Sendungsnummer) und Stornierung inkl. Lager-Rückbuchung
+- E-Mails an Kunden bei Bestellung, Zahlungseingang und Versand
+- Shop-Filter „Gedruckt erhältlich“, Preisanzeige „ab …“, Warenkorb-Symbol in der Kopfzeile
+- Seiten „AGB“ und „Widerrufsbelehrung“ (bitte im Admin ausfüllen)
+
 ## [1.1.0] - 2026-11-30
 ### Design
 - Komplettes Design an das dannerbam-Logo angepasst: Logo-Orange (#ff6700), Neongrün (#65ff2d) und Schwarz

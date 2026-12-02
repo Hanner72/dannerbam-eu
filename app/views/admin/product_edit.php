@@ -16,7 +16,7 @@
                 <label class="field"><span>Titel *</span><input name="title" value="<?= $pv('title') ?>" required></label>
                 <label class="field"><span>URL-Kürzel <span class="muted">(leer = automatisch)</span></span><input name="slug" value="<?= $pv('slug') ?>"></label>
                 <label class="field"><span>Typ</span><select name="type"><?php foreach (product_types() as $k => $l): ?><option value="<?= $k ?>" <?= ($p['type'] ?? '3d') === $k ? 'selected' : '' ?>><?= e($l) ?></option><?php endforeach; ?></select></label>
-                <label class="field"><span>Preis in € <span class="muted">(0 = gratis)</span></span><input name="price" inputmode="decimal" value="<?= e(number_format(($p['price_cents'] ?? 0) / 100, 2, ',', '')) ?>"></label>
+                <label class="field"><span>Preis in € <span class="muted">(0 = gratis · nur ohne Varianten)</span></span><input name="price" inputmode="decimal" value="<?= e(number_format(($p['price_cents'] ?? 0) / 100, 2, ',', '')) ?>"></label>
                 <label class="field"><span>Version</span><input name="version" value="<?= $pv('version') ?>" placeholder="1.0"></label>
                 <label class="field"><span>Lizenz</span><input name="license" value="<?= $pv('license') ?>" placeholder="CC BY-NC 4.0" list="licenses"></label>
                 <label class="field"><span>Tags <span class="muted">(kommagetrennt)</span></span><input name="tags" value="<?= $pv('tags') ?>" placeholder="halter, werkstatt, pla"></label>
@@ -30,6 +30,8 @@
                 <label class="check"><input type="checkbox" name="featured" value="1" <?= !empty($p['featured']) ? 'checked' : '' ?>> Hervorgehoben (Startseite)</label>
             </div>
         </div>
+
+        <?php partial('admin/_variants', ['variants' => $variants, 'variantFiles' => $variantFiles, 'files' => $files]); ?>
 
         <div class="card pad-l mt" id="images">
             <h2 class="h3">Bilder</h2>

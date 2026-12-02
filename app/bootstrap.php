@@ -46,6 +46,7 @@ require APP . '/helpers.php';
 require APP . '/auth.php';
 require APP . '/markdown.php';
 require APP . '/youtube.php';
+require APP . '/shop.php';
 
 // Session
 if (session_status() !== PHP_SESSION_ACTIVE) {

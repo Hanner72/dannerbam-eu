@@ -11,34 +11,56 @@
 <section class="section section-tight">
     <div class="wrap split split-2-1">
         <div>
-            <h2 class="h3">Meine Käufe</h2>
-            <?php if ($orders): ?>
-                <div class="list-card">
+            <h2 class="h3">Meine Bestellungen</h2>
+            <?php if ($orders): $st = order_statuses(); ?>
+                <div class="orders">
                     <?php foreach ($orders as $o): ?>
-                        <div class="list-row order-row">
-                            <span class="list-main">
-                                <a href="<?= e(url('shop/' . $o['slug'])) ?>"><strong><?= e($o['title']) ?></strong></a>
-                                <span class="muted small"><?= e($o['reference']) ?> · <?= e(fmt_date($o['created_at'], false)) ?> · <?= e(money((int)$o['price_cents'])) ?></span>
-                                <?php if ($o['status'] === 'pending'): ?>
-                                    <div class="payinfo">
-                                        <strong>Zahlung ausstehend</strong> – bitte <b><?= e(money((int)$o['price_cents'])) ?></b> mit Verwendungszweck <code><?= e($o['reference']) ?></code> überweisen.
-                                        <?php if ($payInfo): ?><div class="prose small"><?= md($payInfo) ?></div><?php endif; ?>
-                                        <?php if ($paypal): ?>
-                                            <a class="btn btn-sm btn-accent" target="_blank" rel="noopener" href="<?= e(rtrim($paypal, '/') . '/' . number_format($o['price_cents'] / 100, 2, '.', '') . 'EUR') ?>">Mit PayPal zahlen</a>
+                        <div class="card order-card status-<?= e($o['status']) ?>" id="order-<?= (int)$o['id'] ?>">
+                            <div class="order-head">
+                                <div><strong><?= e($o['reference']) ?></strong> <span class="muted small">· <?= e(fmt_date($o['created_at'])) ?></span></div>
+                                <span class="badge <?= ['paid' => 'badge-ok', 'shipped' => 'badge-ok', 'pending' => 'badge-warn'][$o['status']] ?? '' ?>"><?= e($st[$o['status']] ?? $o['status']) ?></span>
+                            </div>
+                            <ul class="order-items">
+                                <?php foreach ($o['items'] as $i): ?>
+                                    <li>
+                                        <span class="kind-tag kind-<?= e($i['kind']) ?>"><?= icon($i['kind'] === 'physical' ? 'box' : 'download', 'ico-s') ?></span>
+                                        <span class="grow"><?= (int)$i['qty'] ?>× <?php if ($i['slug']): ?><a href="<?= e(url('shop/' . $i['slug'])) ?>"><?= e($i['title']) ?></a><?php else: ?><?= e($i['title']) ?><?php endif; ?><?= $i['variant_label'] ? ' <span class="muted">– ' . e($i['variant_label']) . '</span>' : '' ?></span>
+                                        <?php if ($i['kind'] === 'download' && in_array($o['status'], ['paid', 'shipped'], true) && $i['slug']): ?>
+                                            <a class="btn btn-xs btn-green" href="<?= e(url('shop/' . $i['slug'])) ?>#dateien"><?= icon('download') ?> Dateien</a>
                                         <?php endif; ?>
-                                    </div>
+                                        <span class="nowrap"><?= e(money((int)$i['price_cents'] * (int)$i['qty']) === 'Gratis' ? '0,00 €' : money((int)$i['price_cents'] * (int)$i['qty'])) ?></span>
+                                    </li>
+                                <?php endforeach; ?>
+                                <?php if ($o['shipping_method']): ?>
+                                    <li><span class="kind-tag"><?= icon('box', 'ico-s') ?></span><span class="grow muted">Versand: <?= e($o['shipping_method']) ?></span><span class="nowrap"><?= (int)$o['shipping_cents'] === 0 ? '0,00 €' : e(money((int)$o['shipping_cents'])) ?></span></li>
                                 <?php endif; ?>
-                            </span>
-                            <?php if ($o['status'] === 'paid'): ?>
-                                <a class="btn btn-sm btn-accent" href="<?= e(url('shop/' . $o['slug'])) ?>"><?= icon('download') ?> Downloads</a>
-                            <?php else: ?>
-                                <form method="post" data-confirm="Bestellung stornieren?"><?= csrf_field() ?><input type="hidden" name="do" value="cancel_order"><input type="hidden" name="order_id" value="<?= (int)$o['id'] ?>"><button class="btn btn-xs btn-ghost">Stornieren</button></form>
+                            </ul>
+                            <div class="order-total"><span class="muted">Gesamt</span> <b><?= (int)$o['total_cents'] === 0 ? '0,00 €' : e(money((int)$o['total_cents'])) ?></b></div>
+                            <?php if ($o['status'] === 'shipped'): ?>
+                                <div class="flash flash-success small">Versendet am <?= e(fmt_date($o['shipped_at'], false)) ?><?= $o['tracking'] ? ' · Sendungsnummer: <b>' . e($o['tracking']) . '</b>' : '' ?></div>
+                            <?php elseif ($o['status'] === 'paid' && order_has_physical((int)$o['id'])): ?>
+                                <div class="flash flash-info small">Bezahlt – dein Teil wird gedruckt bzw. für den Versand vorbereitet.</div>
+                            <?php endif; ?>
+                            <?php if ($o['status'] === 'pending'): ?>
+                                <div class="payinfo">
+                                    <strong>Zahlung ausstehend</strong> – bitte <b><?= e(money((int)$o['total_cents'])) ?></b> mit Verwendungszweck <code><?= e($o['reference']) ?></code> überweisen.
+                                    <?php if ($payInfo): ?><div class="prose small"><?= md($payInfo) ?></div><?php endif; ?>
+                                    <div class="btn-row">
+                                        <?php if ($paypal): ?>
+                                            <a class="btn btn-sm btn-accent" target="_blank" rel="noopener" href="<?= e(rtrim($paypal, '/') . '/' . number_format($o['total_cents'] / 100, 2, '.', '') . 'EUR') ?>">Mit PayPal zahlen</a>
+                                        <?php endif; ?>
+                                        <form method="post" data-confirm="Bestellung stornieren?"><?= csrf_field() ?><input type="hidden" name="do" value="cancel_order"><input type="hidden" name="order_id" value="<?= (int)$o['id'] ?>"><button class="btn btn-sm btn-ghost">Stornieren</button></form>
+                                    </div>
+                                </div>
+                            <?php endif; ?>
+                            <?php if ($o['ship_name']): ?>
+                                <details class="small muted mt"><summary>Lieferadresse</summary><?= nl2br(e($o['ship_name'] . "\n" . $o['ship_street'] . "\n" . $o['ship_zip'] . ' ' . $o['ship_city'] . "\n" . $o['ship_country'])) ?></details>
                             <?php endif; ?>
                         </div>
                     <?php endforeach; ?>
                 </div>
             <?php else: ?>
-                <div class="empty">Noch keine Käufe. <a href="<?= e(url('shop')) ?>">Zum Shop →</a></div>
+                <div class="empty">Noch keine Bestellungen. <a href="<?= e(url('shop')) ?>">Zum Shop →</a></div>
             <?php endif; ?>
 
             <h2 class="h3 mt-l">Meine Forenthemen</h2>

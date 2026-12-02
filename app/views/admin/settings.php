@@ -57,6 +57,10 @@
             <label class="field"><span>Zahlungsinformationen <span class="muted">(Markdown – wird Käufern bei offener Bestellung angezeigt)</span></span>
                 <textarea name="payment_info" rows="4" placeholder="**Empfänger:** Max Mustermann&#10;**IBAN:** AT00 0000 0000 0000 0000"><?= $v('payment_info') ?></textarea></label>
             <label class="field"><span>PayPal.me-Link <span class="muted">(optional)</span></span><input type="url" name="paypal_me" value="<?= $v('paypal_me') ?>" placeholder="https://paypal.me/deinname"></label>
+            <h2 class="h3 mt">Versand (gedruckte Teile)</h2>
+            <label class="field"><span>Versandarten <span class="muted">(eine pro Zeile: „Name | Preis“ – „Selbstabholung | 0“ fragt keine Adresse ab)</span></span>
+                <textarea name="shipping_methods" rows="4" placeholder="Österreich | 4,90&#10;Deutschland &amp; EU | 9,90&#10;Selbstabholung | 0"><?= $v('shipping_methods', DEFAULT_SHIPPING_METHODS) ?></textarea></label>
+            <label class="field"><span>Versandkostenfrei ab € <span class="muted">(leer = nie)</span></span><input name="free_shipping_from" inputmode="decimal" value="<?= $v('free_shipping_from') ?>" placeholder="50"></label>
         </div>
 
         <div class="form-actions sticky-actions"><button class="btn btn-accent">Speichern</button></div>

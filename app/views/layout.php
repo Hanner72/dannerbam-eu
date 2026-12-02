@@ -53,6 +53,8 @@ $socials = array_filter([
             <?php foreach ($nav as $key => [$r, $label]): ?>
                 <a href="<?= e(url($r)) ?>" class="<?= $sec === $key ? 'active' : '' ?>"><?= e($label) ?></a>
             <?php endforeach; ?>
+            <?php $cc = cart_count(); ?>
+            <a href="<?= e(url('shop/cart')) ?>" class="nav-cart <?= current_route() === 'shop/cart' ? 'active' : '' ?>" aria-label="Warenkorb"><?= icon('cart') ?><?php if ($cc): ?><span class="cart-badge"><?= $cc ?></span><?php endif; ?><span class="nav-cart-label">Warenkorb</span></a>
             <span class="nav-sep"></span>
             <?php if ($u): ?>
                 <?php if ($u['role'] === 'admin'): ?>
